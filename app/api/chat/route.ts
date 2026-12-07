@@ -8,10 +8,12 @@ import {
 } from "@/lib/reader/site-knowledge";
 import { fetchPublicThesesForChat } from "@/lib/public-cache";
 import {
+  hasVerifiedCatalogSource,
+  isTableOfContentsChunk,
   normalizeText,
   queryTerms,
+  thesisMethodologyPhrases,
   wantsThesisMethodology,
-  hasVerifiedCatalogSource,
 } from "@/lib/reader/core";
 import {
   getReaderDocument,
@@ -378,6 +380,7 @@ export async function POST(request: NextRequest) {
       );
 
     let pdfSources: ReaderSource[] = [];
+    let resolvedDocThesis: Thesis | null = namedItem || null;
     if (scopedItem) {
       pdfSources = await retrieveOnDemandSources(
         scopedItem,
@@ -395,7 +398,7 @@ export async function POST(request: NextRequest) {
           doc ? undefined : retrievalContext,
         );
       } catch {
-        if (scope)
+        if (scope && !doc)
           return reply(
             {
               error:
@@ -404,16 +407,52 @@ export async function POST(request: NextRequest) {
             503,
           );
       }
+
+      if (doc?.kind === "thesis" && scope?.page === undefined) {
+        const hasMethodEvidence =
+          !thesisMethod ||
+          pdfSources.some((s) => {
+            if (isTableOfContentsChunk(s.excerpt)) return false;
+            const norm = normalizeText(s.excerpt);
+            return (
+              thesisMethodologyPhrases.some((phrase) => norm.includes(phrase)) ||
+              (/\babstrak\b/.test(norm) && /\bpenelitian\b/.test(norm))
+            );
+          });
+
+        if (pdfSources.length === 0 || !hasMethodEvidence) {
+          if (!resolvedDocThesis) {
+            const fetched = await publicCollection("thesis", doc.collectionId).catch(
+              () => null,
+            );
+            if (fetched?.type === "thesis") resolvedDocThesis = fetched;
+          }
+          if (resolvedDocThesis) {
+            const onDemand = await retrieveOnDemandSources(
+              resolvedDocThesis,
+              retrievalQuery,
+              embedding,
+            );
+            const liveChunks = onDemand.filter((s) => s.page !== undefined);
+            if (liveChunks.length > 0) {
+              pdfSources = [...liveChunks, ...pdfSources].slice(0, 6);
+            }
+          }
+        }
+      }
     }
 
     if (doc?.kind === "thesis" && scope?.page === undefined && !namedItem) {
-      const item = await publicCollection("thesis", doc.collectionId).catch(
-        () => null,
-      );
-      if (item && item.type === "thesis") {
+      if (!resolvedDocThesis) {
+        const fetched = await publicCollection("thesis", doc.collectionId).catch(
+          () => null,
+        );
+        if (fetched?.type === "thesis") resolvedDocThesis = fetched;
+      }
+      if (resolvedDocThesis) {
         catalogSources.push({
-          ...buildCatalogMetadataSource(item),
-          id: `catalog-thesis-${item.id}`,
+          ...buildCatalogMetadataSource(resolvedDocThesis),
+          id: `catalog-thesis-${resolvedDocThesis.id}`,
         });
       }
     }

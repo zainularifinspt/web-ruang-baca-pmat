@@ -236,10 +236,46 @@ export function wantsThesisMethodology(question: string) {
 }
 
 export const thesisMethodologyPhrases = [
-  "jenis penelitian", "desain penelitian", "metodologi penelitian",
-  "metode penelitian", "model pengembangan", "penelitian ini menggunakan",
-  "research and development", "bab iii",
+  "jenis penelitian",
+  "pendekatan penelitian",
+  "rancangan penelitian",
+  "desain penelitian",
+  "metodologi penelitian",
+  "metode penelitian",
+  "prosedur penelitian",
+  "model pengembangan",
+  "metode yang digunakan",
+  "pendekatan yang digunakan",
+  "desain yang digunakan",
+  "penelitian ini menggunakan",
+  "penelitian ini merupakan",
+  "penelitian ini adalah",
+  "pendekatan kuantitatif",
+  "pendekatan kualitatif",
+  "penelitian kuantitatif",
+  "penelitian kualitatif",
+  "deskriptif kualitatif",
+  "deskriptif kuantitatif",
+  "metode eksperimen",
+  "kuasi eksperimen",
+  "quasi eksperimen",
+  "quasi experimental",
+  "pre experimental",
+  "eksperimen semu",
+  "nonequivalent control group",
+  "pretest posttest",
+  "one group pretest",
+  "research and development",
+  "penelitian tindakan kelas",
+  "bab iii",
 ];
+
+export function isTableOfContentsChunk(text: string) {
+  const lower = text.toLowerCase();
+  if (/\bdaftar\s+(?:isi|tabel|gambar|lampiran)\b/.test(lower)) return true;
+  const dottedEntries = lower.match(/\.{4,}\s*(?:\d+|[ivxlcdm]+)\b/g);
+  return (dottedEntries?.length ?? 0) >= 2;
+}
 
 export function retrieveChunks(
   doc: ReaderDocument,
@@ -258,8 +294,13 @@ export function retrieveChunks(
         : 0;
       const semantic =
         embedding && c.embedding ? cosine(embedding, c.embedding) : 0;
-      const matchesMethod = method && thesisMethodologyPhrases.some((phrase) => text.includes(phrase));
-      const inContents = /\bdaftar isi\b|\.{5,}/.test(c.text.toLowerCase());
+      const isAbstractSummary =
+        method && /\babstrak\b/.test(text) && /\bpenelitian\b/.test(text);
+      const matchesMethod =
+        method &&
+        (thesisMethodologyPhrases.some((phrase) => text.includes(phrase)) ||
+          isAbstractSummary);
+      const inContents = isTableOfContentsChunk(c.text);
       return {
         ...c,
         score: lexical + semantic + (matchesMethod && !inContents ? 2 : 0),

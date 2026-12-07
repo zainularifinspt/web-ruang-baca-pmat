@@ -1,5 +1,5 @@
 import type { Book, Thesis } from "@/lib/types";
-import { chunkPages, hasPoorWordBoundaries, readerUrl, retrieveChunks } from "./core";
+import { chunkPages, readerUrl, retrieveChunks } from "./core";
 import { downloadPdf } from "./network";
 import type { ReaderDocument, ReaderKind, ReaderPage, ReaderSource } from "./types";
 
@@ -33,29 +33,188 @@ export function buildCatalogMetadataSource(
   };
 }
 
-function detectHiddenChapterFourPages(
+function isTocOrListPage(lines: string[]): boolean {
+  const top = lines
+    .slice(0, 10)
+    .map((l) => l.replace(/^(?:\d{1,3}|[ivxlcdm]{1,6})\s+/i, "").trim());
+  if (
+    top.some((l) =>
+      /^(?:daftar\s+(?:isi|tabel|gambar|lampiran)|table\s+of\s+contents)\b/i.test(
+        l,
+      ),
+    )
+  ) {
+    return true;
+  }
+  const tocLines = lines.filter((l) =>
+    /\.{3,}\s*(?:\d{1,4}|[ivxlcdm]{1,8})\s*$/i.test(l),
+  );
+  return tocLines.length >= 2;
+}
+
+function cleanHeadingLine(line: string): string {
+  return line
+    .trim()
+    .replace(/^(?:\d{1,3}|[ivxlcdm]{1,6})\s+(?=BAB\b)/i, "")
+    .replace(/\s+\d{1,3}$/, "")
+    .trim();
+}
+
+function matchesChapterHeading(
+  lines: string[],
+  roman: string,
+  num: string,
+  titleWordsPattern: string,
+): boolean {
+  if (isTocOrListPage(lines)) return false;
+  const topLines = lines.filter(Boolean).slice(0, 10);
+  const standaloneRe = new RegExp(
+    `^BAB\\s*(?:${roman}|${num})\\s*[.:–—-]?$`,
+    "i",
+  );
+  const titledRe = new RegExp(
+    `^BAB\\s*(?:${roman}|${num})\\b\\s*[.:–—-]?\\s*(?:${titleWordsPattern})\\b`,
+    "i",
+  );
+  for (const rawLine of topLines) {
+    if (/\.{3,}\s*(?:\d+|[ivxlcdm]+)\s*$/i.test(rawLine)) continue;
+    const cleaned = cleanHeadingLine(rawLine);
+    if (standaloneRe.test(cleaned) || titledRe.test(cleaned)) {
+      return true;
+    }
+  }
+  // Match ThesisPdfViewer's top-of-page heading check (when not a TOC entry)
+  const joinedTop = topLines.slice(0, 4).join(" ").trim();
+  if (
+    !/\.{3,}/.test(joinedTop) &&
+    new RegExp(`^(?:\\d{1,3}\\s+)?BAB\\s*(?:${roman}|${num})\\b`, "i").test(
+      joinedTop,
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function detectHiddenChapterFourPages(
   kind: ReaderKind,
   pageLineLists: string[][],
 ): Set<number> | null {
   const hidden = new Set<number>();
   if (kind !== "thesis") return hidden;
+  const totalPages = pageLineLists.length;
+  if (!totalPages) return null;
 
-  const isChapterLine = (lines: string[], roman: string, num: string) =>
-    lines
-      .slice(0, 12)
-      .some((line) =>
-        new RegExp(`^BAB\\s*(${roman}|${num})$`, "i").test(line),
-      );
-  const starts = pageLineLists.flatMap((lines, i) =>
-    isChapterLine(lines, "IV", "4") ? [i + 1] : [],
+  const iiiStarts = pageLineLists.flatMap((lines, i) =>
+    matchesChapterHeading(lines, "III", "3", "METODE|METODOLOGI")
+      ? [i + 1]
+      : [],
   );
-  if (starts.length !== 1) return null;
-  const ends = pageLineLists.flatMap((lines, i) =>
-    i + 1 > starts[0] && isChapterLine(lines, "V", "5") ? [i + 1] : [],
+  const ivStarts = pageLineLists.flatMap((lines, i) =>
+    matchesChapterHeading(
+      lines,
+      "IV",
+      "4",
+      "HASIL|PEMBAHASAN|TEMUAN|ANALISIS|DESKRIPSI|PAPARAN",
+    )
+      ? [i + 1]
+      : [],
   );
-  if (ends.length !== 1) return null;
-  for (let page = starts[0]; page < ends[0]; page++) hidden.add(page);
-  return hidden;
+  const vStarts = pageLineLists.flatMap((lines, i) =>
+    matchesChapterHeading(
+      lines,
+      "V",
+      "5",
+      "PENUTUP|KESIMPULAN|SIMPULAN|SARAN",
+    )
+      ? [i + 1]
+      : [],
+  );
+
+  if (ivStarts.length >= 1) {
+    const start = ivStarts[0];
+    const end = vStarts.find((p) => p > start);
+    const lastHidden = end ? end - 1 : totalPages;
+    for (let page = start; page <= lastHidden; page++) {
+      hidden.add(page);
+    }
+    return hidden;
+  }
+
+  // Fallback check: standalone "HASIL PENELITIAN DAN PEMBAHASAN" heading without "BAB IV"
+  const hasilStarts = pageLineLists.flatMap((lines, i) => {
+    if (isTocOrListPage(lines)) return [];
+    const top = lines.filter(Boolean).slice(0, 6).map(cleanHeadingLine);
+    return top.some((l) =>
+      /^HASIL\s+(?:PENELITIAN\s+)?DAN\s+PEMBAHASAN$/i.test(l),
+    )
+      ? [i + 1]
+      : [];
+  });
+  if (hasilStarts.length >= 1) {
+    const start = hasilStarts[0];
+    const end = vStarts.find((p) => p > start);
+    const lastHidden = end ? end - 1 : totalPages;
+    for (let page = start; page <= lastHidden; page++) {
+      hidden.add(page);
+    }
+    return hidden;
+  }
+
+  // Redacted "File PDF Tanpa Bab 4": Bab III and Bab V exist in order and no Bab IV exists
+  if (
+    iiiStarts.length >= 1 &&
+    vStarts.length >= 1 &&
+    iiiStarts[0] < vStarts[0]
+  ) {
+    return hidden;
+  }
+
+  return null;
+}
+
+function hasSevereBoundaryDamage(text: string): boolean {
+  return (text.match(/[A-Za-z]{28,}/g) || []).length >= 6;
+}
+
+async function extractSinglePageLines(
+  pdfDoc: { getPage: (n: number) => Promise<{ getTextContent: () => Promise<{ items: unknown[] }>; cleanup: () => void }> },
+  pageNum: number,
+): Promise<string[]> {
+  const page = await pdfDoc.getPage(pageNum);
+  try {
+    const tc = await page.getTextContent();
+    const linesMap = new Map<number, { x: number; str: string }[]>();
+    for (const rawItem of tc.items) {
+      const textItem = rawItem as { str?: unknown; transform?: number[] };
+      if (
+        typeof textItem.str !== "string" ||
+        !textItem.str.trim() ||
+        !Array.isArray(textItem.transform)
+      ) {
+        continue;
+      }
+      const y = Math.round(textItem.transform[5] / 4) * 4;
+      if (!linesMap.has(y)) linesMap.set(y, []);
+      linesMap.get(y)!.push({
+        x: textItem.transform[4],
+        str: textItem.str,
+      });
+    }
+    return [...linesMap.entries()]
+      .sort((a, b) => b[0] - a[0])
+      .map(([, items]) =>
+        items
+          .sort((a, b) => a.x - b.x)
+          .map((it) => it.str)
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim(),
+      )
+      .filter(Boolean);
+  } finally {
+    page.cleanup();
+  }
 }
 
 async function extractOnDemandDocument(
@@ -82,46 +241,30 @@ async function extractOnDemandDocument(
       return null;
     }
     const totalPages = Math.min(pdfDoc.numPages, 450);
-    const pageTexts: string[] = [];
-    const pageLineLists: string[][] = [];
+    const pageLineLists: string[][] = new Array(totalPages);
+    const pageTexts: string[] = new Array(totalPages);
 
-    for (let i = 1; i <= totalPages; i++) {
-      const page = await pdfDoc.getPage(i);
-      try {
-        const tc = await page.getTextContent();
-        const linesMap = new Map<number, { x: number; str: string }[]>();
-        for (const textItem of tc.items) {
-          if (!("str" in textItem) || !textItem.str.trim()) continue;
-          const y = Math.round(textItem.transform[5] / 4) * 4;
-          if (!linesMap.has(y)) linesMap.set(y, []);
-          linesMap.get(y)!.push({
-            x: textItem.transform[4],
-            str: textItem.str,
-          });
-        }
-        const lines = [...linesMap.entries()]
-          .sort((a, b) => b[0] - a[0])
-          .map(([, items]) =>
-            items
-              .sort((a, b) => a.x - b.x)
-              .map((it) => it.str)
-              .join(" ")
-              .replace(/\s+/g, " ")
-              .trim(),
-          );
-        pageLineLists.push(lines);
-        pageTexts.push(lines.join("\n").trim());
-      } finally {
-        page.cleanup();
+    const batchSize = 10;
+    for (let start = 1; start <= totalPages; start += batchSize) {
+      const end = Math.min(totalPages, start + batchSize - 1);
+      const batchNums = Array.from(
+        { length: end - start + 1 },
+        (_, idx) => start + idx,
+      );
+      const batchLines = await Promise.all(
+        batchNums.map((num) => extractSinglePageLines(pdfDoc, num)),
+      );
+      for (let idx = 0; idx < batchNums.length; idx++) {
+        const pageIndex = batchNums[idx] - 1;
+        pageLineLists[pageIndex] = batchLines[idx];
+        pageTexts[pageIndex] = batchLines[idx].join("\n").trim();
       }
     }
     await pdfDoc.destroy();
 
-    const hidden = detectHiddenChapterFourPages(
-      item.type,
-      pageLineLists,
-    );
+    const hidden = detectHiddenChapterFourPages(item.type, pageLineLists);
     if (!hidden) return null;
+
     const pages: ReaderPage[] = [];
     for (let i = 0; i < totalPages; i++) {
       const pageNum = i + 1;
@@ -130,7 +273,7 @@ async function extractOnDemandDocument(
       const quality =
         text.length < 30
           ? "image"
-          : hasPoorWordBoundaries(text)
+          : hasSevereBoundaryDamage(text)
             ? "poor"
             : "text";
       pages.push({
@@ -193,7 +336,12 @@ export async function retrieveOnDemandSources(
   if (!pdfUrl) return metadata;
 
   const doc = await extractOnDemandDocument(item, pdfUrl);
-  if (!doc || (page !== undefined && !doc.pages.some((p) => p.number === page))) return metadata;
+  if (
+    !doc ||
+    (page !== undefined && !doc.pages.some((p) => p.number === page))
+  ) {
+    return metadata;
+  }
 
   const chunks = retrieveChunks(doc, question, embedding, page);
   const pdfSources: ReaderSource[] = chunks.map((c) => ({

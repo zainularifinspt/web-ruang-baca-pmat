@@ -26,9 +26,11 @@ const {
   isBookOnlyQuestion,
   retrieveSiteKnowledgeSources,
 } = await import("../lib/reader/site-knowledge.ts");
-const { queryTerms, validateAnswer, wantsThesisMethodology } =
+const { queryTerms, retrieveChunks, validateAnswer, wantsThesisMethodology } =
   await import("../lib/reader/core.ts");
 const { deepseekMessages } = await import("../lib/reader/chat.ts");
+const { detectHiddenChapterFourPages } =
+  await import("../lib/reader/on-demand.ts");
 
 test("website knowledge answers creator, features, hours, scopus, and presensi questions", () => {
   for (const q of [
@@ -184,4 +186,64 @@ test("thesis query terms strip conversational filler words and preserve author i
   );
   assert.ok(validated);
   assert.equal(validated.sources[0].author, "Siti Aminah");
+});
+
+test("on-demand thesis Chapter IV detector handles single-line headings, margin page numbers, TOC, and redacted PDFs", () => {
+  // 1. TOC + margin page numbers + single-line chapter titles (like real ULM theses)
+  const ulmPages = [
+    ["PENGARUH PENDEKATAN PENDIDIKAN MATEMATIKA REALISTIK", "Nor Rizki Agustina"],
+    ["ABSTRAK", "Penelitian ini bertujuan mengetahui pengaruh PMR menggunakan metode kuasi eksperimen."],
+    ["viii", "DAFTAR ISI", "BAB III METODE PENELITIAN ............ 25", "BAB IV HASIL DAN PEMBAHASAN ............ 38", "BAB V PENUTUP ............ 62"],
+    ["1 BAB I", "PENDAHULUAN", "Latar belakang masalah pembelajaran bangun datar."],
+    ["25 BAB III METODE PENELITIAN", "Penelitian ini merupakan penelitian kuantitatif dengan desain quasi experimental."],
+    ["38 BAB IV HASIL PENELITIAN DAN PEMBAHASAN", "Data hasil belajar rahasia Bab IV halaman pertama."],
+    ["39", "Pembahasan lanjutan Bab IV yang harus tetap disembunyikan."],
+    ["62 BAB V PENUTUP", "Kesimpulan penelitian menunjukkan terdapat pengaruh signifikan."],
+  ];
+  const hidden = detectHiddenChapterFourPages("thesis", ulmPages);
+  assert.ok(hidden);
+  assert.deepEqual([...hidden], [6, 7]);
+
+  // 2. Bab IV present without Bab V -> hides from Bab IV through end of PDF
+  const noBabV = ulmPages.slice(0, 7);
+  const hiddenToEnd = detectHiddenChapterFourPages("thesis", noBabV);
+  assert.ok(hiddenToEnd);
+  assert.deepEqual([...hiddenToEnd], [6, 7]);
+
+  // 3. Already-redacted "File PDF Tanpa Bab 4" (Bab III followed by Bab V, no Bab IV)
+  const redactedPages = [
+    ["Judul Skripsi"],
+    ["BAB III", "METODE PENELITIAN"],
+    ["Populasi dan sampel penelitian"],
+    ["BAB V", "PENUTUP"],
+  ];
+  const hiddenRedacted = detectHiddenChapterFourPages("thesis", redactedPages);
+  assert.ok(hiddenRedacted);
+  assert.deepEqual([...hiddenRedacted], []);
+
+  // 4. Methodology retrieval matches kuasi eksperimen / pendekatan kuantitatif & dotted lines in Bab III
+  const chunks = [
+    {
+      id: "toc",
+      page: 3,
+      text: "DAFTAR ISI BAB III METODE PENELITIAN ........ 25 BAB IV HASIL ........ 38",
+    },
+    {
+      id: "bab1",
+      page: 5,
+      text: "Guru di kelas masih sering menggunakan metode ceramah dalam menjelaskan materi bangun datar.",
+    },
+    {
+      id: "bab3",
+      page: 25,
+      text: "Pendekatan yang digunakan adalah pendekatan kuantitatif dengan kuasi eksperimen (nonequivalent control group) ..... tabel desain.",
+    },
+  ];
+  const matched = retrieveChunks(
+    { kind: "thesis", chunks },
+    "skripsi ini pakai metode apa?",
+  );
+  assert.ok(matched.length > 0);
+  assert.equal(matched[0].id, "bab3");
+  assert.ok(!matched.some((c) => c.id === "toc"));
 });

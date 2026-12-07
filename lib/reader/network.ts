@@ -25,7 +25,12 @@ export function allowedPdfUrl(value: string) {
     "docs.google.com",
     ...configured,
   ]);
-  if (!hosts.has(url.hostname.toLowerCase()))
+  const host = url.hostname.toLowerCase();
+  const isAllowedCloudHost =
+    host.endsWith(".r2.dev") ||
+    host.endsWith(".r2.cloudflarestorage.com") ||
+    host.endsWith(".googleusercontent.com");
+  if (!hosts.has(host) && !isAllowedCloudHost)
     throw new Error("Host sumber PDF belum diizinkan.");
   return url;
 }

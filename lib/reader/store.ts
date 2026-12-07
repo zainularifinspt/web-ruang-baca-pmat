@@ -6,6 +6,7 @@ import { readPilotBook, readPilotPages } from "./pilot";
 import { PILOT_BOOK_ID } from "./pilot-config";
 import {
   READER_POLICY,
+  isTableOfContentsChunk,
   normalizeText,
   readerKey,
   readerUrl,
@@ -476,9 +477,7 @@ export async function retrieveSources(
         terms.filter((t) => combinedNorm.includes(t)).length / terms.length;
       const chunkRatio =
         terms.filter((t) => chunkNorm.includes(t)).length / terms.length;
-      const inContents = /\bdaftar isi\b|\.{5,}/.test(
-        row.text_content.toLowerCase(),
-      );
+      const inContents = isTableOfContentsChunk(row.text_content);
       const hasMethodPhrase =
         methodSignal &&
         !inContents &&
