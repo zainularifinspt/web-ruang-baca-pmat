@@ -32,7 +32,7 @@ export default async function CollectionDetailPage({
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <PublicNav />
+      <PublicNav chatScope={!isBook ? { kind: "thesis", id: item.id } : undefined} />
       <main className="mx-auto max-w-4xl px-4 py-8">
         <Button asChild variant="outline" size="sm" className="mb-6 rounded-xl bg-white">
           <Link href="/katalog">

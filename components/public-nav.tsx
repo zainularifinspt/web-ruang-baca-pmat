@@ -23,8 +23,10 @@ import { cn } from "@/lib/utils";
 
 export function PublicNav({
   initialSearchItems = [],
+  chatScope,
 }: {
   initialSearchItems?: CatalogSearchItem[];
+  chatScope?: { kind: "book" | "thesis"; id: string };
 }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
@@ -121,7 +123,7 @@ export function PublicNav({
         <MobileNav isHomeHero={isHomeHero} />
       </div>
     </header>
-    <ChatLauncher />
+    <ChatLauncher scope={chatScope} />
     </>
   );
 }

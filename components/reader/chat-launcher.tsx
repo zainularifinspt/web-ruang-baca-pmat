@@ -24,11 +24,15 @@ const ChatPanel = dynamic(
 );
 export function ChatLauncher({
   thesisId,
+  scope,
   portalContainer,
 }: {
   thesisId?: string;
+  scope?: { kind: "book" | "thesis"; id: string };
   portalContainer?: HTMLElement;
 } = {}) {
+  const scopedThesisId =
+    thesisId || (scope?.kind === "thesis" ? scope.id : undefined);
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const close = useRef<HTMLButtonElement>(null);
@@ -43,7 +47,11 @@ export function ChatLauncher({
         <button
           className="catalog-chat-launcher"
           type="button"
-          aria-label="Buka chatbot Tama"
+          aria-label={
+            scopedThesisId
+              ? "Buka chatbot Tama untuk skripsi ini"
+              : "Buka chatbot Tama"
+          }
           hidden={open}
           data-paused={hidden || open ? "true" : undefined}
         >
@@ -59,7 +67,7 @@ export function ChatLauncher({
           </span>
           <span className="tama-launcher-label">
             <MessageCircle size={14} aria-hidden="true" />
-            Tanya Tama
+            {scopedThesisId ? "Tanya Skripsi Ini" : "Tanya Tama"}
           </span>
         </button>
       </DialogTrigger>
@@ -84,7 +92,11 @@ export function ChatLauncher({
           />
           <div>
             <DialogTitle>Tama</DialogTitle>
-            <p>Asisten Ruang Baca</p>
+            <p>
+              {scopedThesisId
+                ? "Khusus isi skripsi ini"
+                : "Seluruh koleksi Ruang Baca"}
+            </p>
           </div>
           <DialogClose asChild>
             <button
@@ -97,7 +109,12 @@ export function ChatLauncher({
             </button>
           </DialogClose>
         </div>
-        {open && (thesisId ? <ThesisChat key={thesisId} id={thesisId} /> : <ChatPanel />)}
+        {open &&
+          (scopedThesisId ? (
+            <ThesisChat key={scopedThesisId} id={scopedThesisId} />
+          ) : (
+            <ChatPanel />
+          ))}
       </DialogContent>
     </Dialog>
   );

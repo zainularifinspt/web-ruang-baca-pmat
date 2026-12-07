@@ -19,13 +19,19 @@ import { allowsResearchGuidance, answerWithDeepseek, isCatalogRequest, reservedC
 import type { ChatResult, ReaderSource } from "@/lib/reader/types";
 export const runtime = "nodejs";
 export const maxDuration = 60;
-const notFound: ChatResult = {
-  paragraphs: [
-    "Saya belum menemukan bukti yang cukup dalam koleksi Ruang Baca yang dapat diakses. Coba sebutkan judul dokumen atau gunakan kata kunci yang lebih spesifik.",
-  ],
-  sources: [],
-  status: "not_found",
-};
+function notFoundResult(scope?: { kind?: string } | null): ChatResult {
+  const message =
+    scope?.kind === "thesis"
+      ? "Maaf, informasi tersebut tidak ditemukan dalam isi skripsi ini. Tama hanya dapat menjawab berdasarkan isi skripsi yang sedang dibuka."
+      : scope?.kind === "book"
+        ? "Maaf, informasi tersebut tidak ditemukan dalam isi buku ini. Tama hanya dapat menjawab berdasarkan isi buku yang sedang dibuka."
+        : "Maaf, informasi tersebut tidak ditemukan dalam koleksi dokumen Ruang Baca yang dapat diakses. Tama hanya dapat menjawab berdasarkan isi koleksi yang tersedia.";
+  return {
+    paragraphs: [message],
+    sources: [],
+    status: "not_found",
+  };
+}
 async function bodyJson(request: Request) {
   if (!request.body) throw Error("Pertanyaan belum diisi.");
   const reader = request.body.getReader();
@@ -260,9 +266,13 @@ export async function POST(request: NextRequest) {
         status: "not_found",
         remaining: requestQuota.remaining,
       });
-    const allowGuidance = !scope && !namedItem && allowsResearchGuidance(question);
+    const allowGuidance =
+      process.env.CHAT_ALLOW_GENERAL_GUIDANCE === "true" &&
+      !scope &&
+      !namedItem &&
+      allowsResearchGuidance(question);
     if (!sources.length && !allowGuidance)
-      return reply({ ...notFound, remaining: requestQuota.remaining });
+      return reply({ ...notFoundResult(scope), remaining: requestQuota.remaining });
     if (!process.env.DEEPSEEK_API_KEY)
       return reply(
         {
@@ -299,7 +309,7 @@ export async function POST(request: NextRequest) {
         status: "answered",
         remaining: requestQuota.remaining,
       });
-    return reply({ ...notFound, remaining: requestQuota.remaining });
+    return reply({ ...notFoundResult(scope), remaining: requestQuota.remaining });
   } catch (error) {
     return reply(
       {

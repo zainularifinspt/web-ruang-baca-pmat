@@ -108,8 +108,8 @@ export function ChatPanel({
             {scope?.page
               ? `Bertanya tentang halaman PDF ${scope.page}.`
               : scope
-                ? `Jawaban dari bagian ${documentName} yang dapat dibaca.`
-                : "Cari koleksi, tanyakan isi dokumen, atau minta panduan skripsi."}
+                ? `Hanya menjawab berdasarkan isi ${documentName} ini.`
+                : "Cari koleksi dan tanyakan isi dokumen PDF Ruang Baca."}
           </p>
         </div>
       )}
