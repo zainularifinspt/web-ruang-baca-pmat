@@ -317,6 +317,182 @@ export function bookExclusionAnswer(): ChatResult {
   };
 }
 
+function cardToSource(
+  id: string,
+  context?: { thesisCount?: number },
+): ReaderSource {
+  const card = SITE_KNOWLEDGE_CARDS.find((c) => c.id === id)!;
+  return {
+    id: card.id,
+    title: card.title,
+    author: card.author,
+    url: card.url,
+    excerpt: card.buildExcerpt(context),
+  };
+}
+
+export function directSiteKnowledgeAnswer(question: string): ChatResult | null {
+  const raw = normalizeText(question);
+  if (!raw) return null;
+  const stemmed = stemIndonesianNya(raw);
+
+  const asksHiddenChapterFour =
+    /\bbab (?:iv|4|empat)\b/.test(stemmed) &&
+    /\b(?:kenapa|mengapa|kok|tidak ada|hilang|disembunyikan|mana|dikunci|akses)\b/.test(
+      stemmed,
+    );
+
+  if (
+    !asksHiddenChapterFour &&
+    /\b(?:skripsi|tugas akhir|bimbingan|pembimbing|abstrak|kualitatif|kuantitatif|eksperimen|hipotesis|sampel|populasi|instrumen|validitas)\b/.test(
+      stemmed,
+    )
+  ) {
+    return null;
+  }
+
+  if (asksHiddenChapterFour) {
+    return {
+      status: "answered",
+      paragraphs: [
+        "Pada pembaca PDF dan indeks publik Web Ruang Baca PMat, bagian Bab IV skripsi disembunyikan dari akses pembaca publik sesuai kebijakan perlindungan karya ilmiah Ruang Baca Jurusan Pendidikan Matematika FKIP ULM. Untuk informasi akses repositori tertutup, silakan hubungi petugas Ruang Baca.",
+      ],
+      sources: [cardToSource("site-tama")],
+    };
+  }
+
+  const hasWebOrHereContext =
+    /\b(?:web|website|situs|portal|aplikasi|sistem|ruang baca|pmat|ini)\b/.test(
+      stemmed,
+    );
+
+  const asksCreator =
+    (/\b(?:pembuat|pengembang|developer|perancang|pencipta|kreator)\b/.test(
+      stemmed,
+    ) &&
+      (hasWebOrHereContext || /\bsiapa\b/.test(stemmed))) ||
+    (/\bsiapa\b/.test(stemmed) &&
+      /\b(?:membuat|buat|dibuat|membangun|dibangun|mengembangkan|dikembangkan|merancang|karya|buatan)\b/.test(
+        stemmed,
+      ) &&
+      hasWebOrHereContext);
+
+  if (asksCreator) {
+    return {
+      status: "answered",
+      paragraphs: [
+        "Website Ruang Baca Jurusan Pendidikan Matematika FKIP Universitas Lambung Mangkurat dibuat oleh M. Zainul Arifin, M.Pd., yang merupakan Dosen Jurusan Pendidikan Matematika FKIP ULM. Website ini dikembangkan secara khusus untuk mendukung ekosistem digital Jurusan Pendidikan Matematika FKIP ULM.",
+      ],
+      sources: [cardToSource("site-creator")],
+    };
+  }
+
+  const asksTama =
+    /\b(?:siapa tama|tama siapa|kamu siapa|siapa kamu|tama itu apa|apa itu tama|fungsi tama|tama bisa apa|kamu bisa apa|bisa bantu apa)\b/.test(
+      stemmed,
+    );
+  if (asksTama) {
+    return {
+      status: "answered",
+      paragraphs: [
+        "Saya Tama, asisten AI resmi Web Ruang Baca Jurusan Pendidikan Matematika FKIP ULM. Saya dapat membantu menjawab pertanyaan seputar repositori skripsi mahasiswa Pendidikan Matematika serta informasi layanan, fitur, jurnal prodi, dan operasional yang tersedia di Web Ruang Baca PMat.",
+      ],
+      sources: [cardToSource("site-tama")],
+    };
+  }
+
+  const asksFeatures =
+    (/\b(?:fitur|menu)\b/.test(stemmed) &&
+      (hasWebOrHereContext ||
+        /\b(?:apa|ada|daftar|sebutkan|jelaskan)\b/.test(stemmed))) ||
+    (/\b(?:apa saja yang ada|ada apa saja|fungsi|kegunaan)\b/.test(stemmed) &&
+      /\b(?:web|website|situs|portal)\b/.test(stemmed));
+
+  if (asksFeatures) {
+    return {
+      status: "answered",
+      paragraphs: [
+        "Web Ruang Baca PMat FKIP ULM menyediakan fitur utama meliputi Katalog Skripsi digital (lengkap dengan pembaca PDF tanpa Bab IV), Katalog Buku & E-Book referensi, Pencarian Artikel Ilmiah Scopus beserta ekspor metadata SLR (.xlsx, .csv, .ris), serta Presensi Pengunjung mandiri berbasis NIM atau NIP.",
+        "Selain itu, tersedia showcase Jurnal Ilmiah Prodi (EDU-MAT & JURMADIKTA), grafik dan statistik kunjungan di Beranda, halaman Tentang, asisten AI Tama untuk penelusuran skripsi & info web, serta Portal Admin dan Petugas untuk pengelolaan layanan ruang baca.",
+      ],
+      sources: [cardToSource("site-features")],
+    };
+  }
+
+  const asksHours =
+    (/\b(?:jam|jadwal|pukul)\b/.test(stemmed) &&
+      /\b(?:buka|tutup|operasional|layanan|istirahat|kerja|berapa)\b/.test(
+        stemmed,
+      )) ||
+    (/\b(?:senin|selasa|rabu|kamis|jumat|sabtu|minggu)\b/.test(stemmed) &&
+      /\b(?:buka|tutup|libur|operasional)\b/.test(stemmed));
+  const asksLocation =
+    /\b(?:lokasi|alamat|gedung|letak)\b/.test(stemmed) ||
+    (/\b(?:dimana|di mana)\b/.test(stemmed) && /\bruang baca\b/.test(stemmed));
+  const asksContactOrService =
+    (/\b(?:kontak|email|hubungi)\b/.test(stemmed) &&
+      (hasWebOrHereContext || /\b(?:petugas|admin|prodi)\b/.test(stemmed))) ||
+    (/\blayanan\b/.test(stemmed) && /\bruang baca\b/.test(stemmed));
+
+  if (asksHours || asksLocation || asksContactOrService) {
+    const paragraphs: string[] = [];
+    if (asksLocation) {
+      paragraphs.push(
+        "Ruang Baca Jurusan Pendidikan Matematika berlokasi di Gedung Utama / Gedung Pendidikan Matematika FKIP Universitas Lambung Mangkurat (ULM), Jl. Brigjen H. Hasan Basry Kayu Tangi, Banjarmasin, Kalimantan Selatan 70123.",
+      );
+    }
+    if (asksHours) {
+      paragraphs.push(
+        "Jam operasional Ruang Baca PMat adalah Senin–Kamis pukul 08.00–16.00 WITA dan Jumat pukul 08.00–15.00 WITA, dengan jam istirahat pukul 12.00–13.00 WITA (Sabtu dan Minggu tutup).",
+      );
+    }
+    if (asksContactOrService) {
+      paragraphs.push(
+        "Kontak resmi Ruang Baca PMat dapat dihubungi melalui email edu.mat@ulm.ac.id atau langsung melalui petugas yang sedang berjaga. Layanan yang tersedia meliputi peminjaman buku referensi, akses repositori skripsi digital, serta ruang baca dan diskusi ringan.",
+      );
+    }
+    return {
+      status: "answered",
+      paragraphs: paragraphs.slice(0, 3),
+      sources: [cardToSource("site-about")],
+    };
+  }
+
+  const asksPresensi =
+    /\b(?:presensi|buku tamu|absen|absensi|daftar hadir)\b/.test(stemmed) &&
+    (hasWebOrHereContext ||
+      /\b(?:apa|bagaimana|cara|isi|mengisi|fitur|fungsi|catat|pengunjung)\b/.test(
+        stemmed,
+      ));
+  if (asksPresensi) {
+    return {
+      status: "answered",
+      paragraphs: [
+        "Fitur Presensi Pengunjung di Web Ruang Baca PMat digunakan untuk mencatat kehadiran mandiri Mahasiswa, Dosen, maupun tamu Umum. Pengunjung cukup memasukkan NIM atau NIP agar identitas terdaftar terisi otomatis, memilih keperluan kunjungan, lalu menyimpan presensi.",
+      ],
+      sources: [cardToSource("site-presensi")],
+    };
+  }
+
+  const asksScopus =
+    /\bscopus\b/.test(stemmed) &&
+    (hasWebOrHereContext ||
+      /\b(?:apa|bagaimana|cara|fitur|fungsi|ekspor|export|slr|pakai|menggunakan|digunakan|menu|halaman)\b/.test(
+        stemmed,
+      ));
+  if (asksScopus) {
+    return {
+      status: "answered",
+      paragraphs: [
+        "Fitur Pencarian Scopus di Web Ruang Baca PMat memungkinkan mahasiswa dan dosen menelusuri artikel jurnal internasional terindeks Elsevier Scopus dengan mode Basic maupun Advanced Query, memfilter hasil dan sitasi, serta mengekspor metadata referensi SLR ke format Excel (.xlsx), CSV (.csv), atau RIS (.ris).",
+      ],
+      sources: [cardToSource("site-scopus")],
+    };
+  }
+
+  return null;
+}
+
 export function retrieveSiteKnowledgeSources(
   question: string,
   context?: { thesisCount?: number },

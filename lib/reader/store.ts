@@ -375,13 +375,29 @@ export async function retrieveSources(
       k.startsWith("thesis-"),
     );
     if (!docKeys.length) return [];
+    const allPageNums = [...new Set(allRows.map((r) => r.page_number))];
 
-    const { data: docRows, error: docErr } = await db
-      .from("reader_documents")
-      .select("id,collection_id,kind,title,author,active_revision,is_public")
-      .in("id", docKeys)
-      .eq("kind", "thesis")
-      .eq("is_public", true);
+    const [
+      { data: docRows, error: docErr },
+      { data: versionRows },
+      { data: pageRows },
+    ] = await Promise.all([
+      db
+        .from("reader_documents")
+        .select("id,collection_id,kind,title,author,active_revision,is_public")
+        .in("id", docKeys)
+        .eq("kind", "thesis")
+        .eq("is_public", true),
+      db
+        .from("reader_document_versions")
+        .select("document_id,id,policy,source_url")
+        .in("document_id", docKeys),
+      db
+        .from("reader_pages")
+        .select("document_id,revision,page_number,label")
+        .in("document_id", docKeys)
+        .in("page_number", allPageNums),
+    ]);
     if (docErr || !docRows?.length) return [];
 
     const activeDocByKey = new Map(
@@ -395,18 +411,6 @@ export async function retrieveSources(
     if (!activeRows.length) return [];
 
     const activeKeys = [...new Set(activeRows.map((r) => r.document_id))];
-    const activePageNums = [...new Set(activeRows.map((r) => r.page_number))];
-    const [{ data: versionRows }, { data: pageRows }] = await Promise.all([
-      db
-        .from("reader_document_versions")
-        .select("document_id,id,policy,source_url")
-        .in("document_id", activeKeys),
-      db
-        .from("reader_pages")
-        .select("document_id,revision,page_number,label")
-        .in("document_id", activeKeys)
-        .in("page_number", activePageNums),
-    ]);
 
     const versionByDocRev = new Map(
       (versionRows || []).map((v) => [`${v.document_id}:${v.id}`, v]),

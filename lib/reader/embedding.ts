@@ -1,9 +1,16 @@
 export async function embedQuestion(
   query: string,
 ): Promise<number[] | undefined> {
-  if (!process.env.READER_EMBEDDING_URL) return undefined;
+  const endpoint = process.env.READER_EMBEDDING_URL?.trim();
+  if (!endpoint) return undefined;
+  if (
+    process.env.VERCEL &&
+    /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::|\/|$)/i.test(endpoint)
+  ) {
+    return undefined;
+  }
   try {
-    const response = await fetch(process.env.READER_EMBEDDING_URL, {
+    const response = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -12,7 +19,7 @@ export async function embedQuestion(
           : {}),
       },
       body: JSON.stringify({ texts: [`query: ${query}`] }),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(2500),
     });
     if (!response.ok) return undefined;
     const value = await response.json();

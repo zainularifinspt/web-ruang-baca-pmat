@@ -22,6 +22,7 @@ registerHooks({
 
 const {
   bookExclusionAnswer,
+  directSiteKnowledgeAnswer,
   isBookOnlyQuestion,
   retrieveSiteKnowledgeSources,
 } = await import("../lib/reader/site-knowledge.ts");
@@ -70,6 +71,34 @@ test("website knowledge answers creator, features, hours, scopus, and presensi q
     "siapa presiden pertama amerika serikat?",
   );
   assert.equal(unrelated.length, 0);
+
+  const instantCreator = directSiteKnowledgeAnswer("siapa yang membuat web ini?");
+  assert.ok(instantCreator);
+  assert.equal(instantCreator.status, "answered");
+  assert.match(instantCreator.paragraphs[0], /M\. Zainul Arifin, M\.Pd\./);
+  assert.equal(instantCreator.sources[0].url, "/tentang");
+
+  const instantFeatures = directSiteKnowledgeAnswer("apa saja fitur di web ruang baca?");
+  assert.ok(instantFeatures);
+  assert.equal(instantFeatures.sources[0].id, "site-features");
+
+  const instantHours = directSiteKnowledgeAnswer("jam berapa ruang baca buka?");
+  assert.ok(instantHours);
+  assert.match(instantHours.paragraphs.join(" "), /08\.00/);
+
+  const instantBab4 = directSiteKnowledgeAnswer("kenapa bab 4 skripsi disembunyikan?");
+  assert.ok(instantBab4);
+  assert.equal(instantBab4.sources[0].id, "site-tama");
+
+  // Thesis & outside questions must NOT be short-circuited by directSiteKnowledgeAnswer
+  for (const thesisOrOutside of [
+    "siapa saja penulis yang membuat skripsi kualitatif tentang geogebra?",
+    "skripsi bimbingan Pak Zainul Arifin",
+    "cari skripsi tentang pengembangan web pembelajaran matematika",
+    "siapa presiden pertama amerika serikat?",
+  ]) {
+    assert.equal(directSiteKnowledgeAnswer(thesisOrOutside), null);
+  }
 });
 
 test("book questions are excluded from AI knowledge without blocking buku tamu or thesis titles", () => {

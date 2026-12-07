@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { journalCatalogAnswer } from "@/lib/reader/journals";
 import {
   bookExclusionAnswer,
+  directSiteKnowledgeAnswer,
   isBookOnlyQuestion,
   retrieveSiteKnowledgeSources,
 } from "@/lib/reader/site-knowledge";
@@ -147,39 +148,7 @@ export async function POST(request: NextRequest) {
             content: h.content.slice(0, 800),
           }))
       : [];
-    session = await chatSession(request.cookies.get("rb-chat")?.value);
-    const network =
-      request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
-      request.headers.get("cf-connecting-ip")?.trim() ||
-      request.headers.get("x-real-ip")?.trim() ||
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      "local-network";
-    // Every request consumes a request quota, including metadata queries and refusals.
-    const requestQuota = await reserveChat(session.id, network, 0);
-    if (!requestQuota.ok)
-      return reply(
-        {
-          error:
-            "Batas pertanyaan tercapai. Silakan coba kembali nanti; katalog dan pencarian isi tetap tersedia.",
-        },
-        429,
-      );
-
     const scope = body.scope;
-    if (!scope) {
-      if (isBookOnlyQuestion(question)) {
-        return reply({
-          ...bookExclusionAnswer(),
-          remaining: requestQuota.remaining,
-        });
-      }
-      const journals = journalCatalogAnswer(question);
-      if (journals)
-        return reply({ ...journals, remaining: requestQuota.remaining });
-    }
-
-    let doc = null;
-    let scopedItem: Thesis | null = null;
     if (scope) {
       if (
         typeof scope !== "object" ||
@@ -194,11 +163,63 @@ export async function POST(request: NextRequest) {
         );
       if (scope.kind !== "thesis")
         return reply({ error: "Konteks dokumen tidak valid." }, 400);
-      try {
-        doc = await getReaderDocument("thesis", scope.id);
-      } catch {
-        doc = null;
-      }
+    }
+
+    session = await chatSession(request.cookies.get("rb-chat")?.value);
+    const network =
+      request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("cf-connecting-ip")?.trim() ||
+      request.headers.get("x-real-ip")?.trim() ||
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "local-network";
+
+    const instantAnswer = !scope
+      ? (isBookOnlyQuestion(question) ? bookExclusionAnswer() : null) ||
+        journalCatalogAnswer(question) ||
+        directSiteKnowledgeAnswer(question)
+      : null;
+
+    if (instantAnswer) {
+      const requestQuota = await reserveChat(session.id, network, 0);
+      if (!requestQuota.ok)
+        return reply(
+          {
+            error:
+              "Batas pertanyaan tercapai. Silakan coba kembali nanti; katalog dan pencarian isi tetap tersedia.",
+          },
+          429,
+        );
+      return reply({
+        ...instantAnswer,
+        remaining: requestQuota.remaining,
+      });
+    }
+
+    const [requestQuota, preloadedDoc, preloadedTheses] = await Promise.all([
+      reserveChat(session.id, network, 0),
+      scope
+        ? getReaderDocument("thesis", scope.id).catch(() => null)
+        : Promise.resolve(null),
+      !scope
+        ? fetchPublicThesesForChat().catch(() => ({
+            theses: [] as Thesis[],
+            error: "skip",
+          }))
+        : Promise.resolve(null),
+    ]);
+
+    if (!requestQuota.ok)
+      return reply(
+        {
+          error:
+            "Batas pertanyaan tercapai. Silakan coba kembali nanti; katalog dan pencarian isi tetap tersedia.",
+        },
+        429,
+      );
+
+    let doc = preloadedDoc;
+    let scopedItem: Thesis | null = null;
+    if (scope) {
       if (doc) {
         if (scope.revision && doc.revision !== scope.revision)
           return reply(
@@ -240,15 +261,12 @@ export async function POST(request: NextRequest) {
     let retrievalContext: ThesisRetrievalContext | undefined;
 
     if (!scope) {
-      let verifiedTheses: Thesis[] = [];
-      try {
-        const { theses, error } = await fetchPublicThesesForChat();
-        if (!error) {
-          verifiedTheses = theses.filter((item) =>
-            hasVerifiedCatalogSource(item),
-          );
-        }
-      } catch {}
+      const verifiedTheses =
+        preloadedTheses && !preloadedTheses.error
+          ? preloadedTheses.theses.filter((item) =>
+              hasVerifiedCatalogSource(item),
+            )
+          : [];
 
       siteSources = retrieveSiteKnowledgeSources(question, {
         thesisCount: verifiedTheses.length || undefined,
