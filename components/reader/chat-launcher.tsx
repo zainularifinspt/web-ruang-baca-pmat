@@ -95,7 +95,7 @@ export function ChatLauncher({
             <p>
               {scopedThesisId
                 ? "Khusus isi skripsi ini"
-                : "Seluruh koleksi Ruang Baca"}
+                : "Skripsi & Info Web Ruang Baca"}
             </p>
           </div>
           <DialogClose asChild>

@@ -40,6 +40,25 @@ export const fetchPublicCatalogData = unstable_cache(
   },
 );
 
+export const fetchPublicThesesForChat = unstable_cache(
+  async () => {
+    const { theses, error } = await fetchCatalogData({
+      visibility: "public",
+      limit: PUBLIC_CATALOG_LIMIT,
+      includePdfMetadata: true,
+      includeThesisAbstract: true,
+      includeInputMetadata: false,
+      thesesOnly: true,
+    });
+    return { theses, error };
+  },
+  ["public-chat-theses-v1"],
+  {
+    revalidate: PUBLIC_REVALIDATE_SECONDS,
+    tags: ["public-catalog", "thesis-pdf-sheet"],
+  },
+);
+
 export const fetchPublicVisitorRows = unstable_cache(
   async () => {
     if (!hasValidSupabaseConfig()) return [];

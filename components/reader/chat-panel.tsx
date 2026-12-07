@@ -109,7 +109,7 @@ export function ChatPanel({
               ? `Bertanya tentang halaman PDF ${scope.page}.`
               : scope
                 ? `Hanya menjawab berdasarkan isi ${documentName} ini.`
-                : "Cari koleksi dan tanyakan isi dokumen PDF Ruang Baca."}
+                : "Tanyakan repositori skripsi, fitur, dan informasi Web Ruang Baca PMat."}
           </p>
         </div>
       )}
@@ -128,7 +128,7 @@ export function ChatPanel({
                 ? `“${scopedExample}”`
                 : scope
                   ? "Coba “Apa pembahasan utama bagian ini?”"
-                  : "Coba “Cari buku tentang statistika”."}
+                  : "Coba “Cari skripsi tentang GeoGebra” atau “Siapa pembuat web ini?”."}
             </span>
           </div>
         )}
@@ -202,7 +202,7 @@ export function ChatPanel({
               ? "Tanyakan isi halaman ini…"
               : scope
                 ? `Tanyakan isi ${documentName}…`
-                : "Cari koleksi atau tanyakan topik…"
+                : "Tanyakan skripsi atau info Web Ruang Baca…"
           }
           rows={2}
           disabled={busy}

@@ -30,6 +30,8 @@ type CatalogFetchOptions = {
   offset?: number;
   includePdfMetadata?: boolean;
   includeInputMetadata?: boolean;
+  includeThesisAbstract?: boolean;
+  thesesOnly?: boolean;
 };
 
 type CatalogInputOverride = {
@@ -173,26 +175,36 @@ export async function fetchCatalogData(options: CatalogFetchOptions = {}): Promi
   const publicOnly = options.visibility === "public";
   const includePdfMetadata = options.includePdfMetadata ?? !publicOnly;
   const includeInputMetadata = options.includeInputMetadata ?? !publicOnly;
+  const includeThesisAbstract = options.includeThesisAbstract ?? !publicOnly;
+  const thesesOnly = options.thesesOnly === true;
   const tableOptions = {
     visibility: options.visibility,
     limit: options.limit,
     offset: options.offset,
     select: publicOnly ? undefined : "*",
   };
+  const extraPublicThesisFields = [
+    ...(includeThesisAbstract ? ["abstract"] : []),
+    ...(includePdfMetadata ? ["pdf_r2", "pdf_url", "pdf_filename", "pdf_size"] : []),
+  ];
   const [booksResult, thesesResult, { ebooks }, sheetPdfMap] = await Promise.all([
-    fetchTableRows("books", {
-      ...tableOptions,
-      select: publicOnly ? publicBookFields : "*",
-    }),
+    thesesOnly
+      ? Promise.resolve({ rows: [] as UnknownRow[], error: undefined })
+      : fetchTableRows("books", {
+          ...tableOptions,
+          select: publicOnly ? publicBookFields : "*",
+        }),
     fetchTableRows("theses", {
       ...tableOptions,
       select: publicOnly
-        ? includePdfMetadata
-          ? `${publicThesisFields},pdf_url,pdf_filename,pdf_size`
+        ? extraPublicThesisFields.length
+          ? `${publicThesisFields},${extraPublicThesisFields.join(",")}`
           : publicThesisFields
         : "*",
     }),
-    fetchEbooksFromApi(),
+    thesesOnly
+      ? Promise.resolve({ ebooks: [] as Book[] })
+      : fetchEbooksFromApi(),
     includePdfMetadata
       ? fetchThesisSheetPdfMap().catch(() => ({
           byNim: new Map(),
@@ -207,7 +219,7 @@ export async function fetchCatalogData(options: CatalogFetchOptions = {}): Promi
           list: [],
         }),
   ]);
-  const bookVerificationOverrides = await getBookVerificationOverrides();
+  const bookVerificationOverrides = thesesOnly ? {} : await getBookVerificationOverrides();
   const thesisVerificationOverrides = await getThesisVerificationOverrides();
   const inputOverrides = includeInputMetadata ? await getCatalogInputOverrides() : {};
   const thesisPdfOverrides = includePdfMetadata ? await getThesisPdfOverrides() : {};

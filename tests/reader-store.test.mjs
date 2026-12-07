@@ -70,7 +70,23 @@ registerHooks({
 });
 
 const { setFixture } = await import(databaseUrl);
-const { getReaderDocument } = await import("../lib/reader/store.ts");
+const { getReaderDocument, retrieveSources } = await import("../lib/reader/store.ts");
+
+test("retrieveSources excludes book documents completely", async () => {
+  const bookDoc = {
+    kind: "book",
+    key: "book-1",
+    collectionId: "1",
+    title: "Kalkulus",
+    author: "Stewart",
+    revision: "r1",
+    pages: [{ number: 1, label: "1", text: "Kalkulus diferensial", quality: "text", words: [], width: 600, height: 800, image: "", thumbnail: "", hd: "" }],
+    chunks: [{ id: "p1-0", page: 1, text: "Kalkulus diferensial untuk mahasiswa pendidikan matematika." }],
+    embeddingReady: false,
+  };
+  const results = await retrieveSources("kalkulus diferensial", bookDoc);
+  assert.deepEqual(results, []);
+});
 
 test("published books load every page beyond Supabase's first 1,000 rows", async () => {
   const previousStorage = process.env.READER_STORAGE;

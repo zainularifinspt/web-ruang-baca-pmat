@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, ArrowUpRight, Search, MessageCircle } from "lucide-react";
+import { BookOpen, ArrowUpRight, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 interface EbookPdfViewerProps {
   pdfUrl?: string;
@@ -23,17 +23,13 @@ export function EbookPdfViewer({
       <div>
         <h3>Buka ruang baca Anda.</h3>
         <p>
-          Baca {title}, temukan pembahasan, dan tanyakan isi dokumen dalam satu
+          Baca {title} dan temukan pembahasan dengan pencarian isi dalam satu
           tempat.
         </p>
         <div className="ebook-reader-features">
           <span>
             <Search size={13} />
             Cari isi
-          </span>
-          <span>
-            <MessageCircle size={13} />
-            Tanya buku
           </span>
         </div>
         {pdfUrl && collectionId ? (

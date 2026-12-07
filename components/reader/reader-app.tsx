@@ -499,23 +499,25 @@ export function ReaderApp({
                 <Search size={17} />
                 <span>Cari isi</span>
               </button>
-              <button
-                className={`reader-ask-button ${tab === "chat" ? "is-active" : ""}`}
-                aria-expanded={tab === "chat"}
-                type="button"
-                onClick={() => toggle("chat")}
-                disabled={!manifest}
-              >
-                <Image
-                  src="/mascots/tama-chat.png"
-                  alt=""
-                  width={35}
-                  height={32}
-                  sizes="35px"
-                  className="tama-reader-icon"
-                />
-                <span>{chatLabel}</span>
-              </button>
+              {kind === "thesis" && (
+                <button
+                  className={`reader-ask-button ${tab === "chat" ? "is-active" : ""}`}
+                  aria-expanded={tab === "chat"}
+                  type="button"
+                  onClick={() => toggle("chat")}
+                  disabled={!manifest}
+                >
+                  <Image
+                    src="/mascots/tama-chat.png"
+                    alt=""
+                    width={35}
+                    height={32}
+                    sizes="35px"
+                    className="tama-reader-icon"
+                  />
+                  <span>{chatLabel}</span>
+                </button>
+              )}
             </div>
           </footer>
         </main>
@@ -555,7 +557,7 @@ export function ReaderApp({
             }
           >
             <div className="reader-panel-header">
-              {tab === "chat" ? (
+              {tab === "chat" && kind === "thesis" ? (
                 <span className="reader-chat-identity">
                   <Image
                     src="/mascots/tama-chat.png"
@@ -579,7 +581,7 @@ export function ReaderApp({
                 <PanelRightClose size={18} />
               </button>
             </div>
-            {tab === "chat" ? (
+            {tab === "chat" && kind === "thesis" ? (
               <>
                 <div
                   className="reader-scope"

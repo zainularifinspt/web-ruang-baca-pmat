@@ -1,37 +1,79 @@
 import { NextRequest, NextResponse } from "next/server";
 import { journalCatalogAnswer } from "@/lib/reader/journals";
-import { fetchPublicCatalogData } from "@/lib/public-cache";
+import {
+  bookExclusionAnswer,
+  isBookOnlyQuestion,
+  retrieveSiteKnowledgeSources,
+} from "@/lib/reader/site-knowledge";
+import { fetchPublicThesesForChat } from "@/lib/public-cache";
 import {
   normalizeText,
   queryTerms,
   wantsThesisMethodology,
   hasVerifiedCatalogSource,
 } from "@/lib/reader/core";
-import { getReaderDocument, retrieveSources } from "@/lib/reader/store";
+import {
+  getReaderDocument,
+  retrieveSources,
+  type ThesisRetrievalContext,
+} from "@/lib/reader/store";
 import { publicCollection } from "@/lib/reader/catalog";
 import {
   buildCatalogMetadataSource,
   retrieveOnDemandSources,
 } from "@/lib/reader/on-demand";
 import { embedQuestion } from "@/lib/reader/embedding";
-import { chatSession, reserveChat } from "@/lib/reader/quota";
-import { allowsResearchGuidance, answerWithDeepseek, isCatalogRequest, reservedCost } from "@/lib/reader/chat";
+import {
+  chatSession,
+  reserveChat,
+  reserveChatBudget,
+} from "@/lib/reader/quota";
+import {
+  answerWithDeepseek,
+  isCatalogRequest,
+  reservedCost,
+} from "@/lib/reader/chat";
+import type { Thesis } from "@/lib/types";
 import type { ChatResult, ReaderSource } from "@/lib/reader/types";
+
 export const runtime = "nodejs";
 export const maxDuration = 60;
+
 function notFoundResult(scope?: { kind?: string } | null): ChatResult {
   const message =
     scope?.kind === "thesis"
       ? "Maaf, informasi tersebut tidak ditemukan dalam isi skripsi ini. Tama hanya dapat menjawab berdasarkan isi skripsi yang sedang dibuka."
-      : scope?.kind === "book"
-        ? "Maaf, informasi tersebut tidak ditemukan dalam isi buku ini. Tama hanya dapat menjawab berdasarkan isi buku yang sedang dibuka."
-        : "Maaf, informasi tersebut tidak ditemukan dalam koleksi dokumen Ruang Baca yang dapat diakses. Tama hanya dapat menjawab berdasarkan isi koleksi yang tersedia.";
+      : "Maaf, informasi tersebut tidak ditemukan dalam repositori skripsi maupun informasi yang tersedia di Web Ruang Baca PMat.";
   return {
     paragraphs: [message],
     sources: [],
     status: "not_found",
   };
 }
+
+function mergeSources(
+  siteSources: ReaderSource[],
+  pdfSources: ReaderSource[],
+  catalogSources: ReaderSource[],
+  limit = 8,
+): ReaderSource[] {
+  const merged = new Map<string, ReaderSource>();
+  for (const s of siteSources) {
+    if (merged.size < limit) merged.set(s.id, s);
+  }
+  const maxLen = Math.max(pdfSources.length, catalogSources.length);
+  for (let i = 0; i < maxLen && merged.size < limit; i++) {
+    if (pdfSources[i] && !merged.has(pdfSources[i].id)) {
+      merged.set(pdfSources[i].id, pdfSources[i]);
+    }
+    if (merged.size >= limit) break;
+    if (catalogSources[i] && !merged.has(catalogSources[i].id)) {
+      merged.set(catalogSources[i].id, catalogSources[i]);
+    }
+  }
+  return [...merged.values()];
+}
+
 async function bodyJson(request: Request) {
   if (!request.body) throw Error("Pertanyaan belum diisi.");
   const reader = request.body.getReader();
@@ -51,6 +93,7 @@ async function bodyJson(request: Request) {
   text += decoder.decode();
   return JSON.parse(text);
 }
+
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
   if (origin && origin !== request.nextUrl.origin)
@@ -121,23 +164,38 @@ export async function POST(request: NextRequest) {
         },
         429,
       );
+
     const scope = body.scope;
     if (!scope) {
+      if (isBookOnlyQuestion(question)) {
+        return reply({
+          ...bookExclusionAnswer(),
+          remaining: requestQuota.remaining,
+        });
+      }
       const journals = journalCatalogAnswer(question);
-      if (journals) return reply({ ...journals, remaining: requestQuota.remaining });
+      if (journals)
+        return reply({ ...journals, remaining: requestQuota.remaining });
     }
+
     let doc = null;
-    let scopedItem = null;
+    let scopedItem: Thesis | null = null;
     if (scope) {
       if (
         typeof scope !== "object" ||
         Array.isArray(scope) ||
-        !["book", "thesis"].includes(scope.kind) ||
         typeof scope.id !== "string"
       )
         return reply({ error: "Konteks dokumen tidak valid." }, 400);
+      if (scope.kind === "book")
+        return reply(
+          { error: "Asisten AI Tama tidak diaktifkan untuk koleksi buku." },
+          400,
+        );
+      if (scope.kind !== "thesis")
+        return reply({ error: "Konteks dokumen tidak valid." }, 400);
       try {
-        doc = await getReaderDocument(scope.kind, scope.id);
+        doc = await getReaderDocument("thesis", scope.id);
       } catch {
         doc = null;
       }
@@ -145,7 +203,8 @@ export async function POST(request: NextRequest) {
         if (scope.revision && doc.revision !== scope.revision)
           return reply(
             {
-              error: "Dokumen belum siap atau sudah berubah. Buka ulang pembaca.",
+              error:
+                "Dokumen belum siap atau sudah berubah. Buka ulang pembaca.",
             },
             409,
           );
@@ -166,72 +225,140 @@ export async function POST(request: NextRequest) {
           409,
         );
       } else {
-        scopedItem = await publicCollection(scope.kind, scope.id);
-        if (!scopedItem)
+        const fetched = await publicCollection("thesis", scope.id);
+        if (!fetched || fetched.type !== "thesis")
           return reply({ error: "Dokumen tidak ditemukan." }, 404);
+        scopedItem = fetched;
       }
     }
+
+    let siteSources: ReaderSource[] = [];
     let catalogSources: ReaderSource[] = [];
     const normalizedQuestion = normalizeText(question);
     const isCatalogQuery = !scope && isCatalogRequest(normalizedQuestion);
-    let namedItem: Parameters<typeof buildCatalogMetadataSource>[0] | undefined;
+    let namedItem: Thesis | undefined;
+    let retrievalContext: ThesisRetrievalContext | undefined;
+
     if (!scope) {
+      let verifiedTheses: Thesis[] = [];
       try {
-        const { books, theses, error } = await fetchPublicCatalogData();
+        const { theses, error } = await fetchPublicThesesForChat();
         if (!error) {
-          const terms = queryTerms(question);
-          const kind =
-            /\bskripsi\b/i.test(question) && !/\bbuku\b/i.test(question)
-              ? "thesis"
-              : /\bbuku\b/i.test(question) && !/\bskripsi\b/i.test(question)
-                ? "book"
-                : null;
-          const items = [...books, ...theses].filter(
-            (item) => hasVerifiedCatalogSource(item) && (!isCatalogQuery || !kind || item.type === kind),
+          verifiedTheses = theses.filter((item) =>
+            hasVerifiedCatalogSource(item),
           );
-          const named = items.filter((item) => {
-            const title = normalizeText(item.title);
-            return title.length >= 12 && ` ${normalizedQuestion} `.includes(` ${title} `);
-          });
-          if (named.length === 1) namedItem = named[0];
-          if (terms.length > 0) {
-            catalogSources = (namedItem ? [namedItem] : items)
-              .map((i, idx) => {
-                const source = buildCatalogMetadataSource(i, idx);
-                const hay = normalizeText(source.excerpt);
-                const matched = terms.filter((t) => hay.includes(t)).length;
-                return {
-                  source,
-                  score: matched / Math.max(1, terms.length),
-                };
-              })
-              .filter((m) => namedItem || m.score >= 0.4)
-              .sort((a, b) => b.score - a.score)
-              .slice(0, 4)
-              .map(({ source }, n) => ({ ...source, id: `catalog-${n}` }));
-          }
         }
       } catch {}
+
+      siteSources = retrieveSiteKnowledgeSources(question, {
+        thesisCount: verifiedTheses.length || undefined,
+      });
+
+      if (verifiedTheses.length > 0) {
+        const allowedTheses = new Map(verifiedTheses.map((t) => [t.id, t]));
+        const terms = queryTerms(question);
+        const named = verifiedTheses.filter((item) => {
+          const title = normalizeText(item.title);
+          return (
+            title.length >= 12 &&
+            ` ${normalizedQuestion} `.includes(` ${title} `)
+          );
+        });
+        if (named.length === 1) namedItem = named[0];
+
+        const partialCandidates: NonNullable<
+          ThesisRetrievalContext["partialCandidates"]
+        > = [];
+
+        if (terms.length > 0) {
+          const minCatalogScore = terms.length <= 2 ? 1 : 0.6;
+          const evaluated = (namedItem ? [namedItem] : verifiedTheses).map(
+            (item, idx) => {
+              const source = buildCatalogMetadataSource(item, idx);
+              const hay = normalizeText(source.excerpt);
+              const matchedTerms = terms.filter((t) => hay.includes(t));
+              const missingTerms = terms.filter((t) => !hay.includes(t));
+              const score = matchedTerms.length / terms.length;
+              if (
+                !namedItem &&
+                terms.length >= 2 &&
+                matchedTerms.length > 0 &&
+                missingTerms.length > 0
+              ) {
+                partialCandidates.push({
+                  thesisId: item.id,
+                  missingTerms,
+                });
+              }
+              return { source, score, itemId: item.id };
+            },
+          );
+
+          catalogSources = evaluated
+            .filter((m) => namedItem || m.score >= minCatalogScore)
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 6)
+            .map(({ source, itemId }) => ({
+              ...source,
+              id: `catalog-thesis-${itemId}`,
+            }));
+        }
+
+        retrievalContext = {
+          allowedTheses,
+          partialCandidates,
+        };
+      }
     }
-    if (isCatalogQuery && catalogSources.length)
+
+    const asksAnalyticalOrMethod =
+      /\b(?:siapa|berapa|metode|metodologi|kualitatif|kuantitatif|eksperimen|pengembangan|ptk|pembimbing|abstrak|hasil|kesimpulan)\b/.test(
+        normalizedQuestion,
+      );
+
+    if (
+      isCatalogQuery &&
+      !asksAnalyticalOrMethod &&
+      !siteSources.length &&
+      catalogSources.length
+    ) {
       return reply({
         paragraphs: [
-          "Berikut koleksi yang cocok dengan kata kunci Anda. Pilih sumber untuk melihat detail dan membacanya.",
+          "Berikut skripsi di Ruang Baca PMat yang cocok dengan kata kunci Anda. Pilih sumber untuk melihat detail dan membacanya.",
         ],
-        sources: catalogSources.slice(0, 3),
+        sources: catalogSources.slice(0, 4),
         status: "answered",
         remaining: requestQuota.remaining,
       });
+    }
+
     if (namedItem && !scope) {
-      doc = await getReaderDocument(namedItem.type, namedItem.id).catch(() => null);
+      doc = await getReaderDocument("thesis", namedItem.id).catch(() => null);
       if (!doc) scopedItem = namedItem;
     }
+
     const retrievalQuery = namedItem
-      ? normalizedQuestion.replace(normalizeText(namedItem.title), " ").trim() || question
+      ? normalizedQuestion.replace(normalizeText(namedItem.title), " ").trim() ||
+        question
       : question;
-    const thesisMethod = (doc?.kind === "thesis" || scopedItem?.type === "thesis") &&
+    const thesisMethod =
+      (doc?.kind === "thesis" || scopedItem?.type === "thesis") &&
       wantsThesisMethodology(retrievalQuery);
-    const embedding = await embedQuestion(thesisMethod ? "jenis dan desain penelitian pada Bab III" : retrievalQuery);
+    const embedding = await embedQuestion(
+      thesisMethod
+        ? "jenis dan desain penelitian pada Bab III"
+        : retrievalQuery,
+    );
+
+    const pureSiteQuestion =
+      !scope &&
+      !namedItem &&
+      siteSources.length > 0 &&
+      !catalogSources.length &&
+      !/\b(?:skripsi|tugas akhir|abstrak|metode|kualitatif|kuantitatif|eksperimen|pengembangan)\b/.test(
+        normalizedQuestion,
+      );
+
     let pdfSources: ReaderSource[] = [];
     if (scopedItem) {
       pdfSources = await retrieveOnDemandSources(
@@ -240,9 +367,15 @@ export async function POST(request: NextRequest) {
         embedding,
         scope?.page,
       );
-    } else {
+    } else if (!pureSiteQuestion) {
       try {
-        pdfSources = await retrieveSources(retrievalQuery, doc, embedding, scope?.page);
+        pdfSources = await retrieveSources(
+          retrievalQuery,
+          doc,
+          embedding,
+          scope?.page,
+          doc ? undefined : retrievalContext,
+        );
       } catch {
         if (scope)
           return reply(
@@ -254,26 +387,62 @@ export async function POST(request: NextRequest) {
           );
       }
     }
+
     if (doc?.kind === "thesis" && scope?.page === undefined && !namedItem) {
-      const item = await publicCollection("thesis", doc.collectionId).catch(() => null);
-      if (item) catalogSources.push(buildCatalogMetadataSource(item));
+      const item = await publicCollection("thesis", doc.collectionId).catch(
+        () => null,
+      );
+      if (item && item.type === "thesis") {
+        catalogSources.push({
+          ...buildCatalogMetadataSource(item),
+          id: `catalog-thesis-${item.id}`,
+        });
+      }
     }
-    const sources = [...new Map([...pdfSources, ...catalogSources].map((source) => [source.id, source])).values()].slice(0, 6);
-    if (thesisMethod && !sources.some((source) => source.page || /Abstrak: (?!-\s*$).{30,}/.test(source.excerpt)))
+
+    const sources = mergeSources(siteSources, pdfSources, catalogSources, 8);
+
+    if (
+      thesisMethod &&
+      !sources.some(
+        (source) =>
+          source.page || /Abstrak: (?!-\s*$).{30,}/.test(source.excerpt),
+      )
+    )
       return reply({
-        paragraphs: ["Saya belum menemukan bagian metode atau abstrak yang bisa ditelusuri pada skripsi ini."],
+        paragraphs: [
+          "Saya belum menemukan bagian metode atau abstrak yang bisa ditelusuri pada skripsi ini.",
+        ],
         sources: [],
         status: "not_found",
         remaining: requestQuota.remaining,
       });
-    const allowGuidance =
-      process.env.CHAT_ALLOW_GENERAL_GUIDANCE === "true" &&
-      !scope &&
-      !namedItem &&
-      allowsResearchGuidance(question);
-    if (!sources.length && !allowGuidance)
-      return reply({ ...notFoundResult(scope), remaining: requestQuota.remaining });
-    if (!process.env.DEEPSEEK_API_KEY)
+
+    if (!sources.length)
+      return reply({
+        ...notFoundResult(scope),
+        remaining: requestQuota.remaining,
+      });
+
+    if (!process.env.DEEPSEEK_API_KEY) {
+      if (!scope && siteSources.length) {
+        return reply({
+          paragraphs: [siteSources[0].excerpt],
+          sources: [siteSources[0]],
+          status: "answered",
+          remaining: requestQuota.remaining,
+        });
+      }
+      if (isCatalogQuery && catalogSources.length) {
+        return reply({
+          paragraphs: [
+            "Berikut skripsi di Ruang Baca PMat yang cocok dengan kata kunci Anda. Pilih sumber untuk melihat detail dan membacanya.",
+          ],
+          sources: catalogSources.slice(0, 4),
+          status: "answered",
+          remaining: requestQuota.remaining,
+        });
+      }
       return reply(
         {
           error:
@@ -281,7 +450,10 @@ export async function POST(request: NextRequest) {
         },
         503,
       );
-    // Reserve only the global cost here; request quota was already consumed.
+    }
+
+    // Strict Web Ruang Baca only: general guidance outside website sources is always disabled.
+    const allowGuidance = false;
     const budget = await reserveChatBudget(
       reservedCost(question, sources, history, allowGuidance),
     );
@@ -293,23 +465,34 @@ export async function POST(request: NextRequest) {
         },
         429,
       );
-    const answer = await answerWithDeepseek(question, sources, history, allowGuidance);
+
+    const answer = await answerWithDeepseek(
+      question,
+      sources,
+      history,
+      allowGuidance,
+    );
     if (answer)
       return reply({
         ...answer,
         status: "answered",
         remaining: requestQuota.remaining,
       });
+
     if (isCatalogQuery && catalogSources.length)
       return reply({
         paragraphs: [
-          "Berikut koleksi yang cocok dengan kata kunci Anda. Pilih sumber untuk melihat detail dan membacanya.",
+          "Berikut skripsi di Ruang Baca PMat yang cocok dengan kata kunci Anda. Pilih sumber untuk melihat detail dan membacanya.",
         ],
-        sources: catalogSources.slice(0, 3),
+        sources: catalogSources.slice(0, 4),
         status: "answered",
         remaining: requestQuota.remaining,
       });
-    return reply({ ...notFoundResult(scope), remaining: requestQuota.remaining });
+
+    return reply({
+      ...notFoundResult(scope),
+      remaining: requestQuota.remaining,
+    });
   } catch (error) {
     return reply(
       {
@@ -320,5 +503,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-// Kept separate so a budget reservation cannot charge the visitor twice.
-import { reserveChatBudget } from "@/lib/reader/quota";

@@ -6,13 +6,14 @@ import { readPilotBook, readPilotPages } from "./pilot";
 import { PILOT_BOOK_ID } from "./pilot-config";
 import {
   READER_POLICY,
-  chunkPages,
+  normalizeText,
   readerKey,
   readerUrl,
   searchPages,
   snippet,
   retrieveChunks,
   queryTerms,
+  thesisMethodologyPhrases,
   wantsThesisMethodology,
   hasPoorWordBoundaries,
 } from "./core";
@@ -95,8 +96,14 @@ export async function getReaderDocument(
       key,
       collectionId: id,
       kind,
-      title: d.title,
-      author: d.author,
+      title: d.title || item.title,
+      author:
+        d.author ||
+        ("studentName" in item
+          ? item.studentName
+          : "author" in item
+            ? item.author
+            : ""),
       revision: v.id,
       sourceHash: v.source_hash,
       sourceUrl: v.source_url,
@@ -200,36 +207,43 @@ export async function searchDocument(
     }),
   );
 }
+export type ThesisRetrievalContext = {
+  allowedTheses?: Map<
+    string,
+    {
+      id: string;
+      type: "thesis";
+      title: string;
+      studentName: string;
+      topic?: string;
+      pdfUrl?: string;
+      pdfR2?: string;
+    }
+  >;
+  partialCandidates?: Array<{
+    thesisId: string;
+    missingTerms: string[];
+  }>;
+};
+
 export async function retrieveSources(
   query: string,
   doc: ReaderDocument | null,
   embedding?: number[],
   page?: number,
+  context?: ThesisRetrievalContext,
 ): Promise<ReaderSource[]> {
-  if (doc?.storage === "pilot") {
-    const allowed = new Set(doc.pages.map((p) => p.number));
-    const pages = (await readPilotPages(doc.revision)).filter((p) => allowed.has(p.number));
-    const chunks = chunkPages(pages);
-    const matches = retrieveChunks({ ...doc, chunks }, query, undefined, page);
-    return matches.map((chunk) => ({
-      id: `${doc.key}:${doc.revision}:${chunk.id}`,
-      title: doc.title,
-      author: doc.author,
-      page: chunk.page,
-      label: pages.find((p) => p.number === chunk.page)?.label,
-      revision: doc.revision,
-      url: readerUrl(doc.kind, doc.collectionId, chunk.page, doc.revision),
-      excerpt: chunk.text,
-    }));
-  }
+  if (doc && doc.kind !== "thesis") return [];
   if (readerLocal()) {
     const keys = doc
       ? [doc.key]
-      : await readdir(/* turbopackIgnore: true */ dataRoot()).catch(() => []);
+      : (await readdir(/* turbopackIgnore: true */ dataRoot()).catch(() => [])).filter((k) =>
+          k.startsWith("thesis-"),
+        );
     const found: { source: ReaderSource; score: number }[] = [];
     for (const key of keys) {
       const candidate = doc || (await readLocalDocument(key));
-      if (!candidate) continue;
+      if (!candidate || candidate.kind !== "thesis") continue;
       const allowed =
         doc ||
         (await getReaderDocument(candidate.kind, candidate.collectionId));
@@ -300,45 +314,218 @@ export async function retrieveSources(
   const db = createSupabaseAdminClient();
   if (!doc && !embedding) {
     if (!terms.length) return [];
-    const find = (keywords: string) => db
-      .from("reader_chunks")
-      .select("id,document_id,revision,page_number,text_content")
-      .textSearch("search_vector", keywords, { config: "simple", type: "websearch" })
-      .limit(40);
-    let { data, error } = await find(terms.join(" "));
-    if (!error && !data?.length && terms.length > 1) {
-      ({ data, error } = await find(terms.join(" OR ")));
-    }
-    if (error) throw new Error("Indeks dokumen belum tersedia.");
+    type ChunkRow = {
+      id: string;
+      document_id: string;
+      revision: string;
+      page_number: number;
+      text_content: string;
+    };
+    const findGlobal = (keywords: string) =>
+      db
+        .from("reader_chunks")
+        .select("id,document_id,revision,page_number,text_content")
+        .like("document_id", "thesis-%")
+        .textSearch("search_vector", keywords, { config: "simple", type: "websearch" })
+        .limit(48);
 
-    const grouped = new Map<string, NonNullable<typeof data>>();
-    for (const row of data || []) {
-      const rows = grouped.get(row.document_id) || [];
-      rows.push(row);
-      grouped.set(row.document_id, rows);
+    const partialCandidates = (context?.partialCandidates || []).slice(0, 20);
+    const partialKeys = partialCandidates.flatMap((c) => {
+      try {
+        return [readerKey("thesis", c.thesisId)];
+      } catch {
+        return [];
+      }
+    });
+    const uniqueMissingTerms = [
+      ...new Set(partialCandidates.flatMap((c) => c.missingTerms)),
+    ];
+
+    const [directRes, partialRes] = await Promise.all([
+      findGlobal(terms.join(" ")),
+      partialKeys.length && uniqueMissingTerms.length
+        ? db
+            .from("reader_chunks")
+            .select("id,document_id,revision,page_number,text_content")
+            .in("document_id", partialKeys)
+            .textSearch("search_vector", uniqueMissingTerms.join(" OR "), {
+              config: "simple",
+              type: "websearch",
+            })
+            .limit(48)
+        : Promise.resolve({ data: [] as ChunkRow[], error: null }),
+    ]);
+    if (directRes.error) throw new Error("Indeks dokumen belum tersedia.");
+
+    const rowMap = new Map<string, ChunkRow>();
+    for (const row of [...(directRes.data || []), ...(partialRes.data || [])]) {
+      rowMap.set(`${row.document_id}:${row.revision}:${row.id}`, row);
     }
-    const candidates = await Promise.all([...grouped].slice(0, 8).map(async ([key, rows]) => {
-      const delimiter = key.indexOf("-");
-      const kind = key.slice(0, delimiter);
-      if (kind !== "book" && kind !== "thesis") return [];
-      const allowed = await getReaderDocument(kind, key.slice(delimiter + 1)).catch(() => null);
-      if (!allowed) return [];
-      const pages = new Map(allowed.pages.map((p) => [p.number, p]));
-      return rows.flatMap<ReaderSource>((row) => {
-        if (row.revision !== allowed.revision || !pages.has(row.page_number)) return [];
-        return [{
-          id: `${key}:${row.revision}:${row.id}`,
-          title: allowed.title,
-          author: allowed.author,
+    if (!rowMap.size && terms.length > 1) {
+      const fallback = await findGlobal(terms.join(" OR "));
+      if (fallback.error) throw new Error("Indeks dokumen belum tersedia.");
+      for (const row of fallback.data || []) {
+        rowMap.set(`${row.document_id}:${row.revision}:${row.id}`, row);
+      }
+    }
+    if (!rowMap.size) return [];
+
+    const allRows = [...rowMap.values()];
+    const docKeys = [...new Set(allRows.map((r) => r.document_id))].filter((k) =>
+      k.startsWith("thesis-"),
+    );
+    if (!docKeys.length) return [];
+
+    const { data: docRows, error: docErr } = await db
+      .from("reader_documents")
+      .select("id,collection_id,kind,title,author,active_revision,is_public")
+      .in("id", docKeys)
+      .eq("kind", "thesis")
+      .eq("is_public", true);
+    if (docErr || !docRows?.length) return [];
+
+    const activeDocByKey = new Map(
+      docRows
+        .filter((d) => Boolean(d.active_revision))
+        .map((d) => [d.id, d]),
+    );
+    const activeRows = allRows.filter(
+      (r) => activeDocByKey.get(r.document_id)?.active_revision === r.revision,
+    );
+    if (!activeRows.length) return [];
+
+    const activeKeys = [...new Set(activeRows.map((r) => r.document_id))];
+    const activePageNums = [...new Set(activeRows.map((r) => r.page_number))];
+    const [{ data: versionRows }, { data: pageRows }] = await Promise.all([
+      db
+        .from("reader_document_versions")
+        .select("document_id,id,policy,source_url")
+        .in("document_id", activeKeys),
+      db
+        .from("reader_pages")
+        .select("document_id,revision,page_number,label")
+        .in("document_id", activeKeys)
+        .in("page_number", activePageNums),
+    ]);
+
+    const versionByDocRev = new Map(
+      (versionRows || []).map((v) => [`${v.document_id}:${v.id}`, v]),
+    );
+    const pageLabelByKey = new Map(
+      (pageRows || []).map((p) => [
+        `${p.document_id}:${p.revision}:${p.page_number}`,
+        p.label,
+      ]),
+    );
+
+    const verifiedDocInfo = new Map<
+      string,
+      { collectionId: string; title: string; author: string; topic: string; revision: string }
+    >();
+    await Promise.all(
+      activeKeys.map(async (key) => {
+        const d = activeDocByKey.get(key);
+        if (!d?.active_revision) return;
+        const v = versionByDocRev.get(`${key}:${d.active_revision}`);
+        if (!v || v.policy !== READER_POLICY) return;
+        const item = context?.allowedTheses
+          ? context.allowedTheses.get(d.collection_id) || null
+          : await publicCollection("thesis", d.collection_id).catch(() => null);
+        if (!item || v.source_url !== sourceUrl(item)) return;
+        verifiedDocInfo.set(key, {
+          collectionId: d.collection_id,
+          title: d.title || item.title,
+          author:
+            d.author ||
+            ("studentName" in item ? item.studentName : ""),
+          topic: "topic" in item && item.topic ? item.topic : "",
+          revision: d.active_revision,
+        });
+      }),
+    );
+
+    const normalizedQuery = normalizeText(query);
+    const methodSignal =
+      wantsThesisMethodology(query) ||
+      /\b(?:kualitatif|kuantitatif|eksperimen|pengembangan|ptk|tindakan kelas|deskriptif|addie)\b/.test(
+        normalizedQuery,
+      );
+
+    type ScoredChunk = {
+      docKey: string;
+      combinedRatio: number;
+      score: number;
+      source: ReaderSource;
+    };
+    const scored: ScoredChunk[] = [];
+    for (const row of activeRows) {
+      const info = verifiedDocInfo.get(row.document_id);
+      if (!info || row.revision !== info.revision) continue;
+      const pageKey = `${row.document_id}:${row.revision}:${row.page_number}`;
+      if (!pageLabelByKey.has(pageKey)) continue;
+
+      const chunkNorm = normalizeText(row.text_content);
+      const combinedNorm = normalizeText(
+        `${info.title} ${info.author} ${info.topic} ${row.text_content}`,
+      );
+      const combinedRatio =
+        terms.filter((t) => combinedNorm.includes(t)).length / terms.length;
+      const chunkRatio =
+        terms.filter((t) => chunkNorm.includes(t)).length / terms.length;
+      const inContents = /\bdaftar isi\b|\.{5,}/.test(
+        row.text_content.toLowerCase(),
+      );
+      const hasMethodPhrase =
+        methodSignal &&
+        !inContents &&
+        thesisMethodologyPhrases.some((p) => chunkNorm.includes(p));
+      const score =
+        combinedRatio * 2 +
+        chunkRatio +
+        (hasMethodPhrase ? 0.5 : 0) -
+        (inContents ? 0.4 : 0);
+
+      scored.push({
+        docKey: row.document_id,
+        combinedRatio,
+        score,
+        source: {
+          id: `${row.document_id}:${row.revision}:${row.id}`,
+          title: info.title,
+          author: info.author,
           page: row.page_number,
-          label: pages.get(row.page_number)?.label,
+          label: pageLabelByKey.get(pageKey),
           revision: row.revision,
-          url: readerUrl(allowed.kind, allowed.collectionId, row.page_number, row.revision),
+          url: readerUrl("thesis", info.collectionId, row.page_number, row.revision),
           excerpt: row.text_content,
-        }];
-      }).slice(0, 2);
-    }));
-    return candidates.flat().slice(0, 6);
+        },
+      });
+    }
+
+    const minCombined = terms.length <= 2 ? 1 : 0.6;
+    const filtered =
+      terms.length >= 2 && scored.some((s) => s.combinedRatio >= minCombined)
+        ? scored.filter((s) => s.combinedRatio >= minCombined)
+        : scored;
+
+    filtered.sort((a, b) => b.score - a.score);
+
+    const byDoc = new Map<string, ScoredChunk[]>();
+    for (const entry of filtered) {
+      const list = byDoc.get(entry.docKey) || [];
+      if (list.length < 2) list.push(entry);
+      byDoc.set(entry.docKey, list);
+    }
+
+    const picked: ReaderSource[] = [];
+    for (let round = 0; round < 2 && picked.length < 6; round++) {
+      for (const list of byDoc.values()) {
+        if (list[round] && picked.length < 6) {
+          picked.push(list[round].source);
+        }
+      }
+    }
+    return picked;
   }
   const retrieve = (keywords: string) =>
     db.rpc("reader_retrieve", {
@@ -354,22 +541,27 @@ export async function retrieveSources(
   if (error) throw new Error("Indeks dokumen belum tersedia.");
   const result: ReaderSource[] = [];
   const checks = new Map<string, ReaderDocument | null>();
+  if (doc) checks.set(doc.key, doc);
   for (const row of data || []) {
+    if (row.kind !== "thesis") continue;
+    if (context?.allowedTheses && !context.allowedTheses.has(row.collection_id))
+      continue;
     if (!checks.has(row.document_id))
       checks.set(
         row.document_id,
-        await getReaderDocument(row.kind, row.collection_id),
+        await getReaderDocument("thesis", row.collection_id),
       );
-    if (checks.get(row.document_id)?.revision !== row.revision) continue;
+    const verified = checks.get(row.document_id);
+    if (!verified || verified.revision !== row.revision) continue;
     result.push({
       id: `${row.document_id}:${row.revision}:${row.id}`,
-      title: row.title,
-      author: row.author,
+      title: row.title || verified.title,
+      author: row.author || verified.author,
       page: row.page_number,
       label: row.label,
       revision: row.revision,
       url: readerUrl(
-        row.kind,
+        "thesis",
         row.collection_id,
         row.page_number,
         row.revision,

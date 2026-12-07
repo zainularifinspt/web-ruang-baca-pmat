@@ -45,23 +45,89 @@ export function normalizeText(value: string) {
 export function queryTerms(query: string) {
   const stop = new Set([
     "apa",
+    "apakah",
+    "bagaimana",
+    "mengapa",
+    "kenapa",
+    "kapan",
+    "dimana",
+    "mana",
     "yang",
     "dan",
+    "atau",
+    "serta",
     "di",
     "ke",
     "dari",
     "untuk",
+    "dengan",
+    "pada",
+    "dalam",
+    "oleh",
+    "sebagai",
+    "terhadap",
+    "secara",
     "ini",
     "itu",
+    "tersebut",
     "nya",
     "saya",
+    "kami",
+    "kita",
     "ada",
+    "adalah",
+    "merupakan",
+    "yaitu",
     "tentang",
+    "terkait",
+    "mengenai",
+    "membahas",
     "tolong",
+    "bisa",
+    "dapat",
+    "mau",
+    "ingin",
     "cari",
     "carikan",
+    "tampilkan",
+    "sebutkan",
+    "jelaskan",
+    "berikan",
+    "daftar",
+    "koleksi",
+    "dokumen",
+    "repositori",
     "buku",
     "skripsi",
+    "tugas",
+    "akhir",
+    "penulis",
+    "penulisnya",
+    "mahasiswa",
+    "dosen",
+    "pembimbing",
+    "bimbingan",
+    "dibimbing",
+    "membimbing",
+    "pak",
+    "bapak",
+    "ibu",
+    "bu",
+    "membuat",
+    "dibuat",
+    "menulis",
+    "ditulis",
+    "menyusun",
+    "disusun",
+    "judul",
+    "berjudul",
+    "karya",
+    "milik",
+    "punya",
+    "pakai",
+    "memakai",
+    "menggunakan",
+    "digunakan",
     "halaman",
     "berapa",
     "siapa",
@@ -161,7 +227,10 @@ export function cosine(a: number[], b: number[]) {
 }
 export function wantsThesisMethodology(question: string) {
   const query = normalizeText(question);
-  const generic = /\b(?:metode|metodologi|jenis|desain|pendekatan|model pengembangan)\b/.test(query);
+  const generic =
+    /\b(?:metode(?:nya)?|metodologi(?:nya)?|jenis(?:nya)?|desain(?:nya)?|pendekatan(?:nya)?|model pengembangan(?:nya)?)\b/.test(
+      query,
+    );
   const targeted = /\b(?:analisis data|pengumpulan data|instrumen|sampling|sampel|uji|triangulasi|validasi)\b/.test(query);
   return generic && !targeted;
 }
@@ -236,7 +305,7 @@ export function validateAnswer(
   if (
     !Array.isArray(v.citations) ||
     !v.citations.length ||
-    v.citations.length > 6
+    v.citations.length > 8
   )
     return null;
   const result: ReaderSource[] = [];
@@ -250,7 +319,13 @@ export function validateAnswer(
     )
       return null;
     const source = sources.find((s) => s.id === c.id);
-    if (!source || !quoteText(source.excerpt).includes(quoteText(c.quote)))
+    if (!source) return null;
+    const normalizedQuote = quoteText(c.quote);
+    const matchesExcerpt = quoteText(source.excerpt).includes(normalizedQuote);
+    const combinedEvidence = quoteText(
+      `Judul: ${source.title}. ${source.author ? `Penulis: ${source.author}. ` : ""}${source.excerpt}`,
+    );
+    if (!matchesExcerpt && !combinedEvidence.includes(normalizedQuote))
       return null;
     if (!result.some((s) => s.id === source.id))
       result.push({ ...source, excerpt: c.quote.trim() });

@@ -41,6 +41,7 @@ export async function GET(
       searchReady: doc.pages.some((p) => p.quality !== "image"),
       textPages: doc.pages.filter((p) => p.quality !== "image").length,
       aiReady:
+        kind === "thesis" &&
         Boolean(process.env.DEEPSEEK_API_KEY) &&
         doc.pages.some((p) => p.quality !== "image"),
       embeddingReady: doc.embeddingReady,
