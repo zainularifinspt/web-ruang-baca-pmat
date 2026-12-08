@@ -7,7 +7,9 @@ import {
   useState,
   type ComponentType,
   type FormEvent,
+  type RefObject,
 } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   BookOpen,
   BotMessageSquare,
@@ -57,6 +59,286 @@ const ROLE_STYLES: Record<VisitorStatus, string> = {
   Umum: "bg-amber-50 text-amber-900 border-amber-200/80",
 };
 
+const SPARK_ANGLES_DEFAULT = [0, 60, 120, 180, 240, 300];
+const SPARK_ANGLES_FIVE = [0, 45, 90, 135, 180, 225, 270, 315];
+
+function InteractiveStarRating({
+  baseId,
+  rating,
+  onSelect,
+  firstInputRef,
+  error,
+  errorId,
+}: {
+  baseId: string;
+  rating: 0 | 1 | 2 | 3 | 4 | 5;
+  onSelect: (value: 1 | 2 | 3 | 4 | 5) => void;
+  firstInputRef: RefObject<HTMLInputElement | null>;
+  error?: string;
+  errorId: string;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+  const [hoverRating, setHoverRating] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
+  const [burstState, setBurstState] = useState<{
+    seq: number;
+    target: 0 | 1 | 2 | 3 | 4 | 5;
+  }>({ seq: 0, target: 0 });
+
+  const activeRating = (hoverRating || rating) as 0 | 1 | 2 | 3 | 4 | 5;
+  const pillLayoutId = `${baseId}-star-active-pill`;
+
+  function handleSelect(value: 1 | 2 | 3 | 4 | 5) {
+    onSelect(value);
+    setBurstState((prev) => ({ seq: prev.seq + 1, target: value }));
+  }
+
+  return (
+    <fieldset
+      aria-describedby={error ? errorId : undefined}
+      className="min-w-0 shrink-0 border-0 p-0"
+    >
+      <legend className="visually-hidden-control">
+        Penilaian Keseluruhan (wajib dipilih, 1 sampai 5 bintang)
+      </legend>
+
+      <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:gap-3.5">
+        {/* Seamless stationary hit-target track: zero gap between buttons & zero width change */}
+        <div
+          className="relative inline-flex shrink-0 items-center rounded-2xl border border-slate-200/90 bg-slate-50/85 p-1.5 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]"
+          onPointerLeave={(event) => {
+            if (event.pointerType !== "touch") setHoverRating(0);
+          }}
+        >
+          {([1, 2, 3, 4, 5] as const).map((value) => {
+            const starId = `${baseId}-star-${value}`;
+            const isLit = value <= activeRating;
+            const isSelected = rating === value;
+            const isActiveTarget = activeRating === value;
+            const isHoveredStar = hoverRating === value;
+            const isInBurstWave = burstState.seq > 0 && value <= rating;
+            const isBurstOrigin =
+              burstState.seq > 0 && burstState.target === value;
+            const sparkAngles =
+              value === 5 ? SPARK_ANGLES_FIVE : SPARK_ANGLES_DEFAULT;
+
+            return (
+              <div key={value} className="relative">
+                <input
+                  ref={value === 1 ? firstInputRef : undefined}
+                  type="radio"
+                  id={starId}
+                  name="rating"
+                  value={value}
+                  checked={isSelected}
+                  required
+                  onChange={() => handleSelect(value)}
+                  className="peer visually-hidden-control"
+                />
+
+                {/* Hitbox stays 100% geometrically stationary to eliminate hover jitter */}
+                <label
+                  htmlFor={starId}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType !== "touch") setHoverRating(value);
+                  }}
+                  onClick={() => {
+                    // Re-clicking the already-selected star still gives tactile confirmation
+                    if (rating === value) {
+                      setBurstState((prev) => ({
+                        seq: prev.seq + 1,
+                        target: value,
+                      }));
+                    }
+                  }}
+                  className="relative flex size-11 cursor-pointer select-none items-center justify-center rounded-xl peer-focus-visible:ring-2 peer-focus-visible:ring-red-700 peer-focus-visible:ring-offset-1"
+                >
+                  {/* Smoothly gliding highlight tile behind hovered/selected star */}
+                  {isActiveTarget && (
+                    <motion.span
+                      layoutId={prefersReducedMotion ? undefined : pillLayoutId}
+                      aria-hidden="true"
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0.1 }
+                          : {
+                              type: "spring",
+                              stiffness: 520,
+                              damping: 36,
+                              mass: 0.7,
+                            }
+                      }
+                      className={cn(
+                        "pointer-events-none absolute inset-0.5 rounded-xl border",
+                        isSelected && hoverRating === 0
+                          ? "border-amber-300/95 bg-amber-50/95 shadow-[0_2px_8px_rgba(217,119,6,0.12)]"
+                          : "border-amber-200/90 bg-white shadow-[0_2px_6px_rgba(15,23,42,0.06)]",
+                      )}
+                    />
+                  )}
+
+                  {/* Click celebration: expanding golden halo + geometric sparks (fires once per click) */}
+                  {!prefersReducedMotion && isBurstOrigin && (
+                    <span
+                      key={`burst-${burstState.seq}`}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-visible"
+                    >
+                      <motion.span
+                        initial={{ scale: 0.45, opacity: 0.75 }}
+                        animate={{ scale: 1.55, opacity: 0 }}
+                        transition={{
+                          duration: 0.42,
+                          ease: [0.16, 1, 0.3, 1],
+                        }}
+                        className={cn(
+                          "absolute size-8 rounded-full border-2",
+                          value === 5
+                            ? "border-amber-400/90"
+                            : "border-amber-300/85",
+                        )}
+                      />
+                      {sparkAngles.map((angle, idx) => {
+                        const rad = (angle * Math.PI) / 180;
+                        const distance = value === 5 ? 25 : 21;
+                        const x = Math.cos(rad) * distance;
+                        const y = Math.sin(rad) * distance;
+                        const isCrimsonSpark = value === 5 && idx % 2 === 1;
+                        return (
+                          <motion.span
+                            key={angle}
+                            initial={{ x: 0, y: 0, scale: 0, opacity: 1 }}
+                            animate={{
+                              x,
+                              y,
+                              scale: [0, 1.15, 0],
+                              opacity: [1, 1, 0],
+                            }}
+                            transition={{
+                              duration: 0.44,
+                              ease: [0.16, 1, 0.3, 1],
+                            }}
+                            className={cn(
+                              "absolute rounded-full",
+                              isCrimsonSpark
+                                ? "size-1.5 bg-red-600"
+                                : "size-1.5 bg-amber-400",
+                            )}
+                          />
+                        );
+                      })}
+                    </span>
+                  )}
+
+                  {/* Inner animated star icon (moves inside stationary hitbox) */}
+                  <motion.span
+                    aria-hidden="true"
+                    animate={
+                      prefersReducedMotion
+                        ? { scale: 1, y: 0 }
+                        : isHoveredStar
+                          ? { scale: 1.14, y: -2 }
+                          : isLit
+                            ? { scale: 1.04, y: 0 }
+                            : { scale: 1, y: 0 }
+                    }
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.86 }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.1 }
+                        : {
+                            type: "spring",
+                            stiffness: 500,
+                            damping: 26,
+                          }
+                    }
+                    className="pointer-events-none relative z-10 inline-flex items-center justify-center"
+                  >
+                    <motion.span
+                      key={
+                        isInBurstWave
+                          ? `wave-${value}-${burstState.seq}`
+                          : `idle-${value}`
+                      }
+                      initial={
+                        !prefersReducedMotion && isInBurstWave
+                          ? { scale: 0.82, rotate: -14 }
+                          : false
+                      }
+                      animate={
+                        !prefersReducedMotion && isInBurstWave
+                          ? { scale: [0.82, 1.28, 0.96, 1], rotate: [-14, 10, -3, 0] }
+                          : { scale: 1, rotate: 0 }
+                      }
+                      transition={{
+                        duration: 0.38,
+                        delay: isInBurstWave ? (value - 1) * 0.036 : 0,
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
+                      className="inline-flex items-center justify-center"
+                    >
+                      <Star
+                        className={cn(
+                          "size-6 transition-colors duration-150",
+                          isLit
+                            ? "fill-amber-400 text-amber-500 drop-shadow-[0_1px_3px_rgba(245,158,11,0.32)]"
+                            : "fill-slate-200/90 text-slate-400",
+                        )}
+                      />
+                    </motion.span>
+                  </motion.span>
+
+                  <span className="visually-hidden-control">
+                    {value} bintang: {REVIEW_RATING_LABELS[value]}
+                  </span>
+                </label>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Fixed-width status slot so changing label length NEVER shifts the star track */}
+        <div className="relative flex h-6 items-center overflow-hidden sm:w-[14.5rem]">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={activeRating}
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 6 }
+              }
+              animate={{ opacity: 1, y: 0 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: -6 }
+              }
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className={cn(
+                "whitespace-nowrap text-xs font-bold tabular-nums",
+                activeRating !== 0 ? "text-amber-900" : "text-slate-500",
+              )}
+            >
+              {activeRating !== 0
+                ? `${activeRating} dari 5: ${REVIEW_RATING_LABELS[activeRating]}`
+                : "Pilih 1 sampai 5 bintang *"}
+            </motion.span>
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {error && (
+        <p
+          id={errorId}
+          role="alert"
+          className="mt-2 text-xs font-semibold text-red-700 lg:text-right"
+        >
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
 export function VisitorFeedbackSection({
   initialSummary,
 }: {
@@ -68,7 +350,6 @@ export function VisitorFeedbackSection({
 
   // Form state
   const [rating, setRating] = useState<1 | 2 | 3 | 4 | 5 | 0>(0);
-  const [hoverRating, setHoverRating] = useState<1 | 2 | 3 | 4 | 5 | 0>(0);
   const [feedbackType, setFeedbackType] =
     useState<ReviewFeedbackType>("ulasan");
   const [category, setCategory] = useState<ReviewCategory>("tampilan");
@@ -92,8 +373,6 @@ export function VisitorFeedbackSection({
   const starFirstInputRef = useRef<HTMLInputElement>(null);
   const commentRef = useRef<HTMLTextAreaElement>(null);
   const successHeadingRef = useRef<HTMLHeadingElement>(null);
-
-  const activeRating = (hoverRating || rating) as 0 | 1 | 2 | 3 | 4 | 5;
 
   const visibleReviews = useMemo(() => {
     return showAllFeatured
@@ -196,7 +475,6 @@ export function VisitorFeedbackSection({
 
   function resetForAnotherEntry() {
     setRating(0);
-    setHoverRating(0);
     setComment("");
     setPrivateOnly(false);
     setTouchedComment(false);
@@ -426,96 +704,22 @@ export function VisitorFeedbackSection({
                   </p>
                 </div>
 
-                <fieldset
-                  aria-describedby={errors.rating ? ratingErrorId : undefined}
-                  className="min-w-0 shrink-0 border-0 p-0"
-                >
-                  <legend className="visually-hidden-control">
-                    Penilaian Keseluruhan (wajib dipilih, 1 sampai 5 bintang)
-                  </legend>
-
-                  <div
-                    className="flex flex-wrap items-center gap-3.5"
-                    onMouseLeave={() => setHoverRating(0)}
-                  >
-                    <div className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200/90 bg-slate-50/80 px-2.5 py-1.5">
-                      {([1, 2, 3, 4, 5] as const).map((value) => {
-                        const starId = `${baseId}-star-${value}`;
-                        const isLit = value <= activeRating;
-                        const isSelected = rating === value;
-                        return (
-                          <div key={value} className="relative">
-                            <input
-                              ref={value === 1 ? starFirstInputRef : undefined}
-                              type="radio"
-                              id={starId}
-                              name="rating"
-                              value={value}
-                              checked={isSelected}
-                              required
-                              onChange={() => {
-                                setRating(value);
-                                if (errors.rating) {
-                                  setErrors((prev) => ({
-                                    ...prev,
-                                    rating: undefined,
-                                  }));
-                                }
-                              }}
-                              className="visually-hidden-control"
-                            />
-                            <label
-                              htmlFor={starId}
-                              onMouseEnter={() => setHoverRating(value)}
-                              className={cn(
-                                "flex size-11 cursor-pointer items-center justify-center rounded-xl transition-transform duration-150 hover:scale-105 active:scale-95",
-                                isSelected
-                                  ? "bg-amber-50 ring-1 ring-amber-300/90"
-                                  : "hover:bg-white",
-                              )}
-                            >
-                              <Star
-                                aria-hidden="true"
-                                className={cn(
-                                  "size-6 transition-colors",
-                                  isLit
-                                    ? "fill-amber-400 text-amber-500"
-                                    : "fill-slate-200 text-slate-400",
-                                )}
-                              />
-                              <span className="visually-hidden-control">
-                                {value} bintang: {REVIEW_RATING_LABELS[value]}
-                              </span>
-                            </label>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    <span
-                      className={cn(
-                        "text-xs font-bold",
-                        activeRating !== 0
-                          ? "text-amber-900"
-                          : "text-slate-500",
-                      )}
-                    >
-                      {activeRating !== 0
-                        ? `${activeRating} dari 5: ${REVIEW_RATING_LABELS[activeRating]}`
-                        : "Pilih 1 sampai 5 bintang *"}
-                    </span>
-                  </div>
-
-                  {errors.rating && (
-                    <p
-                      id={ratingErrorId}
-                      role="alert"
-                      className="mt-2 text-xs font-semibold text-red-700 lg:text-right"
-                    >
-                      {errors.rating}
-                    </p>
-                  )}
-                </fieldset>
+                <InteractiveStarRating
+                  baseId={baseId}
+                  rating={rating}
+                  firstInputRef={starFirstInputRef}
+                  error={errors.rating}
+                  errorId={ratingErrorId}
+                  onSelect={(value) => {
+                    setRating(value);
+                    if (errors.rating) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        rating: undefined,
+                      }));
+                    }
+                  }}
+                />
               </div>
 
               {/* Row 2: 5 Equal Topic Tiles with Generous Breathing Room */}
