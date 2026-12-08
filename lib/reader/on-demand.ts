@@ -12,6 +12,106 @@ const CACHE_TTL_MS = 15 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 8;
 const onDemandCache = new Map<string, CachedExtract>();
 
+type PdfjsModule = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
+let serverPdfjsPromise: Promise<PdfjsModule> | null = null;
+
+/**
+ * pdfjs-dist v5 legacy build instantiates `new DOMMatrix()` at module evaluation
+ * time when `@napi-rs/canvas` is not present (e.g. Vercel serverless lambdas),
+ * and loads `./pdf.worker.mjs` dynamically unless `globalThis.pdfjsWorker` is
+ * pre-registered. Polyfill the minimal DOM geometry globals only when missing
+ * and register the worker module explicitly so output file tracing includes it.
+ */
+export function ensurePdfjsServerGlobals() {
+  const g = globalThis as Record<string, unknown>;
+  if (typeof g.DOMMatrix === "undefined") {
+    g.DOMMatrix = class DOMMatrixPolyfill {
+      a: number;
+      b: number;
+      c: number;
+      d: number;
+      e: number;
+      f: number;
+      m11: number;
+      m12: number;
+      m21: number;
+      m22: number;
+      m41: number;
+      m42: number;
+      is2D = true;
+
+      constructor(init?: number[] | Float32Array | Float64Array) {
+        const v =
+          init && typeof init.length === "number" && init.length >= 6
+            ? init
+            : [1, 0, 0, 1, 0, 0];
+        this.a = v[0];
+        this.b = v[1];
+        this.c = v[2];
+        this.d = v[3];
+        this.e = v[4];
+        this.f = v[5];
+        this.m11 = this.a;
+        this.m12 = this.b;
+        this.m21 = this.c;
+        this.m22 = this.d;
+        this.m41 = this.e;
+        this.m42 = this.f;
+      }
+
+      multiplySelf() {
+        return this;
+      }
+      preMultiplySelf() {
+        return this;
+      }
+      translate() {
+        return this;
+      }
+      scale() {
+        return this;
+      }
+      invertSelf() {
+        return this;
+      }
+    };
+  }
+  if (typeof g.ImageData === "undefined") {
+    g.ImageData = class ImageDataPolyfill {
+      width: number;
+      height: number;
+      data: Uint8ClampedArray;
+      constructor(width: number, height: number) {
+        this.width = width;
+        this.height = height;
+        this.data = new Uint8ClampedArray(0);
+      }
+    };
+  }
+  if (typeof g.Path2D === "undefined") {
+    g.Path2D = class Path2DPolyfill {
+      addPath() {}
+    };
+  }
+}
+
+export function loadServerPdfjs(): Promise<PdfjsModule> {
+  if (!serverPdfjsPromise) {
+    serverPdfjsPromise = (async () => {
+      ensurePdfjsServerGlobals();
+      const g = globalThis as Record<string, unknown>;
+      if (!g.pdfjsWorker) {
+        g.pdfjsWorker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
+      }
+      return import("pdfjs-dist/legacy/build/pdf.mjs");
+    })().catch((error) => {
+      serverPdfjsPromise = null;
+      throw error;
+    });
+  }
+  return serverPdfjsPromise;
+}
+
 export function buildCatalogMetadataSource(
   item: Book | Thesis,
   index = 0,
@@ -228,7 +328,7 @@ async function extractOnDemandDocument(
 
   try {
     const buffer = await downloadPdf(pdfUrl);
-    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const pdfjs = await loadServerPdfjs();
     const pdfDoc = await pdfjs.getDocument({
       data: new Uint8Array(buffer),
       useSystemFonts: true,
@@ -263,7 +363,15 @@ async function extractOnDemandDocument(
     await pdfDoc.destroy();
 
     const hidden = detectHiddenChapterFourPages(item.type, pageLineLists);
-    if (!hidden) return null;
+    if (!hidden) {
+      console.warn("reader_on_demand_skipped", {
+        kind: item.type,
+        id: item.id,
+        reason: "chapter_four_boundary_undetected",
+        totalPages,
+      });
+      return null;
+    }
 
     const pages: ReaderPage[] = [];
     for (let i = 0; i < totalPages; i++) {
@@ -315,7 +423,12 @@ async function extractOnDemandDocument(
     }
     onDemandCache.set(cacheKey, { expires: now + CACHE_TTL_MS, doc });
     return doc;
-  } catch {
+  } catch (error) {
+    console.warn("reader_on_demand_failed", {
+      kind: item.type,
+      id: item.id,
+      reason: error instanceof Error ? error.message : String(error),
+    });
     return null;
   }
 }

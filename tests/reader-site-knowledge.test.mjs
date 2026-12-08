@@ -247,3 +247,37 @@ test("on-demand thesis Chapter IV detector handles single-line headings, margin 
   assert.equal(matched[0].id, "bab3");
   assert.ok(!matched.some((c) => c.id === "toc"));
 });
+
+test("on-demand server pdfjs loader works without @napi-rs/canvas and preloads worker", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const script = `
+    import { existsSync } from "node:fs";
+    import Module, { registerHooks } from "node:module";
+    import { fileURLToPath } from "node:url";
+    registerHooks({
+      resolve(specifier, context, next) {
+        if ((specifier.startsWith("./") || specifier.startsWith("../")) && !specifier.endsWith(".ts") && !specifier.endsWith(".mjs")) {
+          const url = new URL(specifier + ".ts", context.parentURL);
+          if (existsSync(fileURLToPath(url))) return { url: url.href, shortCircuit: true };
+        }
+        return next(specifier, context);
+      },
+    });
+    const origLoad = Module._load;
+    Module._load = function (request, parent, isMain) {
+      if (request === "@napi-rs/canvas") throw new Error("Simulated missing @napi-rs/canvas");
+      return origLoad.apply(this, arguments);
+    };
+    const { loadServerPdfjs } = await import("./lib/reader/on-demand.ts");
+    const pdfjs = await loadServerPdfjs();
+    if (typeof pdfjs.getDocument !== "function") throw new Error("getDocument missing");
+    if (!globalThis.pdfjsWorker?.WorkerMessageHandler) throw new Error("WorkerMessageHandler missing");
+    console.log("PDFJS_SERVERLESS_OK");
+  `;
+  const output = execFileSync(
+    process.execPath,
+    ["--experimental-strip-types", "--input-type=module", "-e", script],
+    { encoding: "utf8" },
+  );
+  assert.ok(output.includes("PDFJS_SERVERLESS_OK"));
+});
