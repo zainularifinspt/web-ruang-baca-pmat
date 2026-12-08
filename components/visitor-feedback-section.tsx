@@ -17,13 +17,13 @@ import {
   ChevronDown,
   ChevronUp,
   FileText,
+  Globe,
   LayoutGrid,
   LibraryBig,
   Loader2,
   Lock,
   MessageSquareHeart,
   Send,
-  Sparkles,
   Star,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -635,8 +635,8 @@ export function VisitorFeedbackSection({
               <div className="mx-auto mt-6 inline-flex items-center gap-2 rounded-xl border border-slate-200/90 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700">
                 {submittedState.isPublic ? (
                   <>
-                    <Sparkles
-                      className="size-4 text-amber-600"
+                    <Globe
+                      className="size-4 text-emerald-700"
                       aria-hidden="true"
                     />
                     <span>

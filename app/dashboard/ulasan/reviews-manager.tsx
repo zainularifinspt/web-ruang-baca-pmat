@@ -25,7 +25,6 @@ import {
   MessageSquareHeart,
   RefreshCw,
   Search,
-  Sparkles,
   Star,
   Trash2,
 } from "lucide-react";
@@ -987,7 +986,7 @@ export function ReviewsManager({
                         >
                           {item.isPublic ? (
                             <>
-                              <Sparkles
+                              <Eye
                                 className="size-3.5 text-emerald-700"
                                 aria-hidden="true"
                               />
