@@ -11,11 +11,9 @@ import {
 import {
   BookOpen,
   BotMessageSquare,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Eye,
   FileText,
   LayoutGrid,
   LibraryBig,
@@ -23,10 +21,8 @@ import {
   Lock,
   MessageSquareHeart,
   Send,
-  ShieldCheck,
   Sparkles,
   Star,
-  UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import type {
@@ -57,7 +53,7 @@ const CATEGORY_ICONS: Record<
 
 const ROLE_STYLES: Record<VisitorStatus, string> = {
   Mahasiswa: "bg-rose-50 text-rose-900 border-rose-200/80",
-  Dosen: "bg-purple-50 text-purple-900 border-purple-200/80",
+  Dosen: "bg-slate-100 text-slate-800 border-slate-200/90",
   Umum: "bg-amber-50 text-amber-900 border-amber-200/80",
 };
 
@@ -119,7 +115,8 @@ export function VisitorFeedbackSection({
 
     const nextErrors: { rating?: string; comment?: string } = {};
     if (!rating) {
-      nextErrors.rating = "Pilih bintang penilaian (1 sampai 5) terlebih dahulu.";
+      nextErrors.rating =
+        "Pilih penilaian bintang (1 sampai 5) terlebih dahulu.";
     }
     const commentErr = validateCommentText(comment);
     if (commentErr) {
@@ -165,7 +162,8 @@ export function VisitorFeedbackSection({
 
       if (!response.ok) {
         throw new Error(
-          data.error || "Masukan belum dapat dikirim. Silakan coba sesaat lagi.",
+          data.error ||
+            "Masukan belum dapat dikirim. Silakan coba sesaat lagi.",
         );
       }
 
@@ -212,7 +210,7 @@ export function VisitorFeedbackSection({
           minimumFractionDigits: 1,
           maximumFractionDigits: 1,
         })
-      : "—";
+      : "0,0";
 
   const formTitleId = `${baseId}-form-title`;
   const nameInputId = `${baseId}-name`;
@@ -227,186 +225,140 @@ export function VisitorFeedbackSection({
   return (
     <section
       id="ulasan"
-      className="feedback-showcase relative mx-auto max-w-6xl scroll-mt-24 px-4 pb-20 pt-6 sm:px-6 z-10"
+      className="feedback-showcase relative z-10 mx-auto max-w-6xl scroll-mt-24 px-4 pb-24 pt-8 sm:px-6"
     >
-      {/* Section Heading */}
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-900 sm:text-3xl text-balance">
-            Penilaian &amp; Masukan Pengunjung
-          </h2>
-          <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-slate-600">
-            Bagikan penilaian dan saran pengembangan untuk Ruang Baca Pendidikan
-            Matematika. Seluruh masukan tercatat langsung di dashboard pengelola.
-          </p>
-        </div>
-
-        <div className="inline-flex w-fit items-center gap-2 rounded-full border border-rose-200/80 bg-white/90 px-4 py-2 text-xs font-bold text-rose-950 shadow-2xs backdrop-blur-md">
-          <ShieldCheck className="size-4 text-red-700" aria-hidden="true" />
-          <span>Terbuka untuk Mahasiswa, Dosen &amp; Tamu</span>
-        </div>
+      {/* Focused Editorial Heading Stack (no eyebrow, no floating right badge) */}
+      <div className="mb-8 max-w-2xl">
+        <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-900 sm:text-3xl text-balance">
+          Penilaian &amp; Masukan Pengunjung
+        </h2>
+        <p className="mt-3 text-sm leading-relaxed text-slate-600">
+          Bagikan kesan membaca atau usulan perbaikan untuk Ruang Baca Pendidikan
+          Matematika. Seluruh masukan tercatat langsung di dashboard pengelola
+          tanpa perlu login.
+        </p>
       </div>
 
-      {/* Unified Symmetrical Bento Frame */}
+      {/* Unified Architectural Glass Surface */}
       <div className="feedback-glass-surface overflow-hidden">
-        {/* BAND 1: Symmetrical 3-Part Score, Distribution & Governance Strip */}
-        <div className="grid gap-5 border-b border-slate-200/80 p-6 sm:p-7 lg:grid-cols-12 lg:items-stretch lg:gap-6">
-          {/* 1A. Maroon Score Medallion (4 cols) */}
-          <div className="feedback-score-medallion flex flex-col items-center justify-center rounded-2xl px-6 py-5 text-center text-white lg:col-span-4">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-4xl font-black tracking-[-0.04em] tabular-nums sm:text-5xl">
+        {/* BAND 1: Airy, Balanced Score & Star Summary */}
+        <div className="grid gap-8 border-b border-slate-200/80 p-6 sm:p-8 lg:grid-cols-12 lg:items-center lg:gap-10 lg:px-10">
+          {/* Left: Maroon Score Jewel + Clear Typographic Summary */}
+          <div className="flex items-center gap-4 sm:gap-5 lg:col-span-6">
+            <div className="feedback-score-medallion flex size-22 shrink-0 flex-col items-center justify-center rounded-2xl text-white sm:size-28">
+              <span className="text-3xl font-black tracking-[-0.04em] tabular-nums sm:text-4xl">
                 {formattedAverage}
               </span>
-              {summary.totalCount > 0 && (
-                <span className="text-sm font-bold text-rose-200">/ 5,0</span>
-              )}
+              <span className="mt-1 text-xs font-semibold text-rose-100">
+                dari 5,0
+              </span>
             </div>
-            <div
-              className="mt-2.5 flex items-center justify-center gap-1"
-              aria-label={
-                summary.totalCount > 0
-                  ? `Rata-rata ${formattedAverage} dari 5 bintang`
-                  : "Belum ada penilaian bintang"
-              }
-            >
-              {[1, 2, 3, 4, 5].map((star) => {
-                const filled =
-                  summary.totalCount > 0 &&
-                  star <= Math.round(summary.averageRating);
-                return (
-                  <Star
-                    key={star}
-                    aria-hidden="true"
-                    className={cn(
-                      "size-4 transition-colors",
-                      filled
-                        ? "fill-amber-300 text-amber-300"
-                        : "fill-white/15 text-white/35",
-                    )}
-                  />
-                );
-              })}
+
+            <div className="min-w-0 space-y-1.5 sm:space-y-2">
+              <div
+                className="flex items-center gap-1.5"
+                aria-label={
+                  summary.totalCount > 0
+                    ? `Rata-rata ${formattedAverage} dari 5 bintang`
+                    : "Belum ada penilaian bintang"
+                }
+              >
+                {[1, 2, 3, 4, 5].map((star) => {
+                  const filled =
+                    summary.totalCount > 0 &&
+                    star <= Math.round(summary.averageRating);
+                  return (
+                    <Star
+                      key={star}
+                      aria-hidden="true"
+                      className={cn(
+                        "size-5 transition-colors",
+                        filled
+                          ? "fill-amber-400 text-amber-500"
+                          : "fill-slate-200 text-slate-300",
+                      )}
+                    />
+                  );
+                })}
+              </div>
+
+              <p className="text-sm font-extrabold text-slate-900">
+                {summary.totalCount > 0
+                  ? `${summary.totalCount.toLocaleString("id-ID")} Penilaian Pengunjung`
+                  : "Belum Ada Penilaian Masuk"}
+              </p>
+
+              <p className="max-w-md text-xs leading-relaxed text-slate-600">
+                Ulasan terpilih ditampilkan sebagai referensi bersama, sedangkan
+                saran teknis diteruskan secara privat ke pengelola.
+              </p>
             </div>
-            <p className="mt-2 text-xs font-semibold text-rose-100 tabular-nums">
-              {summary.totalCount > 0
-                ? `Berdasarkan ${summary.totalCount.toLocaleString("id-ID")} penilaian pengunjung`
-                : "Belum ada penilaian masuk"}
-            </p>
           </div>
 
-          {/* 1B. 5-Star Distribution Bars (4 cols) */}
+          {/* Right: Clean, Breathable 5-Star Distribution */}
           <div
-            className="flex flex-col justify-center space-y-2 rounded-2xl border border-slate-200/75 bg-white/80 px-5 py-4 lg:col-span-4"
-            aria-label="Distribusi penilaian bintang"
+            className="grid grid-cols-5 gap-2 sm:gap-3 lg:col-span-6"
+            aria-label="Ringkasan jumlah tiap bintang"
           >
             {([5, 4, 3, 2, 1] as const).map((starLevel) => {
               const count = summary.distribution[starLevel] ?? 0;
-              const percent =
-                summary.totalCount > 0
-                  ? Math.round((count / summary.totalCount) * 100)
-                  : 0;
+              const isDominant = summary.totalCount > 0 && count > 0;
               return (
                 <div
                   key={starLevel}
-                  className="grid grid-cols-[38px_minmax(0,1fr)_36px] items-center gap-2.5 text-xs"
+                  className={cn(
+                    "flex flex-col items-center justify-center rounded-2xl border px-1.5 py-2.5 text-center transition-colors sm:px-2 sm:py-3.5",
+                    isDominant
+                      ? "border-rose-200/80 bg-rose-50/45"
+                      : "border-slate-200/75 bg-slate-50/65",
+                  )}
                 >
-                  <span className="inline-flex items-center gap-1 font-bold text-slate-700 tabular-nums">
+                  <span className="inline-flex items-center gap-0.5 sm:gap-1 text-xs font-bold text-slate-700 tabular-nums">
                     <span>{starLevel}</span>
                     <Star
                       className="size-3.5 fill-amber-400 text-amber-500"
                       aria-hidden="true"
                     />
                   </span>
-                  <div
-                    className="h-2 overflow-hidden rounded-full bg-slate-200/80"
-                    aria-hidden="true"
-                  >
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-500 via-rose-600 to-red-700 transition-all duration-500"
-                      style={{ width: `${percent}%` }}
-                    />
-                  </div>
-                  <span className="text-right font-semibold text-slate-600 tabular-nums">
+                  <strong className="mt-1 text-base font-extrabold text-slate-900 tabular-nums sm:mt-1.5 sm:text-lg">
                     {count.toLocaleString("id-ID")}
+                  </strong>
+                  <span className="mt-0.5 hidden text-xs text-slate-500 sm:inline">
+                    ulasan
                   </span>
                 </div>
               );
             })}
           </div>
-
-          {/* 1C. Alur & Privasi Masukan Summary (4 cols) */}
-          <div className="flex flex-col justify-between gap-2.5 rounded-2xl border border-rose-200/65 bg-rose-50/45 px-5 py-4 lg:col-span-4">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-white text-red-700 shadow-2xs border border-rose-200/70">
-                <UserCheck className="size-3.5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-extrabold text-slate-900">
-                  Fleksibel &amp; Tanpa Login
-                </p>
-                <p className="text-xs text-slate-600">
-                  Nama boleh dikosongkan untuk mengirim sebagai Anonim.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-white text-amber-700 shadow-2xs border border-amber-200/70">
-                <Eye className="size-3.5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-extrabold text-slate-900">
-                  Ulasan Terpilih di Beranda
-                </p>
-                <p className="text-xs text-slate-600">
-                  Kesan positif terpilih tampil sebagai referensi pengunjung.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-white text-rose-800 shadow-2xs border border-rose-200/70">
-                <Lock className="size-3.5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-extrabold text-slate-900">
-                  Kotak Saran ke Dashboard Admin
-                </p>
-                <p className="text-xs text-slate-600">
-                  Saran teknis &amp; perbaikan langsung masuk ke pengelola.
-                </p>
-              </div>
-            </div>
-          </div>
         </div>
 
-        {/* BAND 2: Equal-Height Symmetrical Interactive Form */}
-        <div className="p-6 sm:p-8">
+        {/* BAND 2: Spacious, Uncluttered Interactive Form */}
+        <div className="p-6 sm:p-8 lg:p-10">
           {submittedState ? (
             <div
               role="status"
               aria-live="polite"
-              className="mx-auto max-w-xl py-6 text-center"
+              className="mx-auto max-w-xl py-8 text-center"
             >
-              <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-emerald-200/80 bg-emerald-50 text-emerald-700 shadow-xs">
+              <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-emerald-200/80 bg-emerald-50 text-emerald-700">
                 <CheckCircle2 className="size-7" aria-hidden="true" />
               </div>
               <h3
                 ref={successHeadingRef}
                 tabIndex={-1}
-                className="mt-4 text-xl font-black tracking-tight text-slate-900 outline-none"
+                className="mt-5 text-xl font-black tracking-tight text-slate-900 outline-none"
               >
                 Masukan Anda Telah Tercatat
               </h3>
-              <p className="mx-auto mt-2 max-w-[52ch] text-sm leading-relaxed text-slate-600">
+              <p className="mx-auto mt-2.5 max-w-[50ch] text-sm leading-relaxed text-slate-600">
                 {submittedState.message}
               </p>
 
-              <div className="mx-auto mt-5 inline-flex items-center gap-2 rounded-xl border border-slate-200/90 bg-slate-50/90 px-3.5 py-2 text-xs font-semibold text-slate-700">
+              <div className="mx-auto mt-6 inline-flex items-center gap-2 rounded-xl border border-slate-200/90 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700">
                 {submittedState.isPublic ? (
                   <>
                     <Sparkles
-                      className="size-3.5 text-amber-600"
+                      className="size-4 text-amber-600"
                       aria-hidden="true"
                     />
                     <span>
@@ -416,7 +368,7 @@ export function VisitorFeedbackSection({
                 ) : (
                   <>
                     <Lock
-                      className="size-3.5 text-rose-700"
+                      className="size-4 text-red-700"
                       aria-hidden="true"
                     />
                     <span>
@@ -426,13 +378,13 @@ export function VisitorFeedbackSection({
                 )}
               </div>
 
-              <div className="mt-6">
+              <div className="mt-7">
                 <button
                   type="button"
                   onClick={resetForAnotherEntry}
-                  className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition-colors hover:border-red-300 hover:text-red-800"
+                  className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 transition-colors hover:border-red-300 hover:text-red-800 active:scale-[0.98]"
                 >
-                  Kirim masukan atau saran lainnya
+                  Kirim masukan lainnya
                 </button>
               </div>
             </div>
@@ -443,7 +395,7 @@ export function VisitorFeedbackSection({
               aria-labelledby={formTitleId}
               noValidate
               onSubmit={handleSubmit}
-              className="space-y-6"
+              className="flex flex-col gap-8"
             >
               {/* Honeypot field hidden from human & assistive tech users */}
               <div className="visually-hidden-control" aria-hidden="true">
@@ -459,35 +411,34 @@ export function VisitorFeedbackSection({
                 />
               </div>
 
-              {/* Form Top Bar: Title on Left + Interactive 5-Star Picker on Right */}
-              <div className="flex flex-col gap-4 border-b border-slate-200/80 pb-5 lg:flex-row lg:items-center lg:justify-between">
-                <div>
+              {/* Row 1: Form Header + Spacious Star Picker */}
+              <div className="flex flex-col gap-5 border-b border-slate-200/75 pb-7 lg:flex-row lg:items-center lg:justify-between">
+                <div className="space-y-1.5">
                   <h3
                     id={formTitleId}
                     className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl"
                   >
                     Tulis Penilaian &amp; Saran Perbaikan
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                    Pilih rating bintang, bagian fitur yang dinilai, lalu
-                    tuliskan kesan atau usulan perbaikan Anda.
+                  <p className="text-xs leading-relaxed text-slate-600">
+                    Pilih rating bintang dan bagian web yang ingin Anda nilai
+                    atau beri masukan.
                   </p>
                 </div>
 
-                {/* Star Rating Fieldset aligned symmetrically in top bar */}
                 <fieldset
                   aria-describedby={errors.rating ? ratingErrorId : undefined}
-                  className="min-w-0 shrink-0 border-0 p-0 m-0"
+                  className="min-w-0 shrink-0 border-0 p-0"
                 >
                   <legend className="visually-hidden-control">
                     Penilaian Keseluruhan (wajib dipilih, 1 sampai 5 bintang)
                   </legend>
 
                   <div
-                    className="flex flex-wrap items-center gap-2.5"
+                    className="flex flex-wrap items-center gap-3.5"
                     onMouseLeave={() => setHoverRating(0)}
                   >
-                    <div className="inline-flex items-center gap-1 rounded-2xl border border-slate-200/90 bg-slate-50/90 p-1.5">
+                    <div className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200/90 bg-slate-50/80 px-2.5 py-1.5">
                       {([1, 2, 3, 4, 5] as const).map((value) => {
                         const starId = `${baseId}-star-${value}`;
                         const isLit = value <= activeRating;
@@ -517,7 +468,7 @@ export function VisitorFeedbackSection({
                               htmlFor={starId}
                               onMouseEnter={() => setHoverRating(value)}
                               className={cn(
-                                "flex size-10 sm:size-11 cursor-pointer items-center justify-center rounded-xl transition-transform duration-150 hover:scale-105 active:scale-95",
+                                "flex size-11 cursor-pointer items-center justify-center rounded-xl transition-transform duration-150 hover:scale-105 active:scale-95",
                                 isSelected
                                   ? "bg-amber-50 ring-1 ring-amber-300/90"
                                   : "hover:bg-white",
@@ -529,11 +480,11 @@ export function VisitorFeedbackSection({
                                   "size-6 transition-colors",
                                   isLit
                                     ? "fill-amber-400 text-amber-500"
-                                    : "fill-slate-200/75 text-slate-400",
+                                    : "fill-slate-200 text-slate-400",
                                 )}
                               />
                               <span className="visually-hidden-control">
-                                {value} bintang — {REVIEW_RATING_LABELS[value]}
+                                {value} bintang: {REVIEW_RATING_LABELS[value]}
                               </span>
                             </label>
                           </div>
@@ -543,15 +494,15 @@ export function VisitorFeedbackSection({
 
                     <span
                       className={cn(
-                        "inline-flex min-h-10 items-center rounded-xl px-3 py-1.5 text-xs font-bold transition-colors",
+                        "text-xs font-bold",
                         activeRating !== 0
-                          ? "border border-amber-200/80 bg-amber-50 text-amber-950"
-                          : "border border-slate-200/80 bg-slate-100 text-slate-700",
+                          ? "text-amber-900"
+                          : "text-slate-500",
                       )}
                     >
                       {activeRating !== 0
-                        ? `${activeRating}/5 · ${REVIEW_RATING_LABELS[activeRating]}`
-                        : "Pilih 1–5 bintang *"}
+                        ? `${activeRating} dari 5: ${REVIEW_RATING_LABELS[activeRating]}`
+                        : "Pilih 1 sampai 5 bintang *"}
                     </span>
                   </div>
 
@@ -559,7 +510,7 @@ export function VisitorFeedbackSection({
                     <p
                       id={ratingErrorId}
                       role="alert"
-                      className="mt-1.5 text-xs font-semibold text-red-700 lg:text-right"
+                      className="mt-2 text-xs font-semibold text-red-700 lg:text-right"
                     >
                       {errors.rating}
                     </p>
@@ -567,12 +518,12 @@ export function VisitorFeedbackSection({
                 </fieldset>
               </div>
 
-              {/* Full-Width 5-Column Equal Topic Selector (No Orphan Wrapping) */}
-              <fieldset className="min-w-0 border-0 p-0 m-0">
-                <legend className="text-xs font-bold text-slate-800">
-                  Bagian Web yang Dinilai / Disarankan
+              {/* Row 2: 5 Equal Topic Tiles with Generous Breathing Room */}
+              <fieldset className="min-w-0 border-0 p-0">
+                <legend className="block pb-3 text-xs font-bold text-slate-800">
+                  Bagian Web yang Dinilai atau Disarankan
                 </legend>
-                <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                   {REVIEW_CATEGORIES.map((cat, idx) => {
                     const catId = `${baseId}-cat-${cat.value}`;
                     const checked = category === cat.value;
@@ -598,20 +549,22 @@ export function VisitorFeedbackSection({
                         <label
                           htmlFor={catId}
                           className={cn(
-                            "flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-center text-xs font-bold transition-colors",
+                            "flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-3 text-center text-xs font-bold transition-all active:scale-[0.98] sm:gap-2.5 sm:px-4",
                             checked
-                              ? "border-rose-800 bg-rose-50 text-rose-950 ring-1 ring-rose-700/30"
-                              : "border-slate-300/85 bg-white text-slate-700 hover:border-rose-300 hover:text-rose-900",
+                              ? "border-red-700 bg-rose-50/80 text-red-900 shadow-2xs"
+                              : "border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50/60",
                           )}
                         >
                           <Icon
                             className={cn(
                               "size-4 shrink-0",
-                              checked ? "text-red-700" : "text-slate-500",
+                              checked ? "text-red-700" : "text-slate-400",
                             )}
                             aria-hidden="true"
                           />
-                          <span className="truncate">{cat.shortLabel}</span>
+                          <span className="whitespace-nowrap">
+                            {cat.shortLabel}
+                          </span>
                         </label>
                       </div>
                     );
@@ -619,15 +572,15 @@ export function VisitorFeedbackSection({
                 </div>
               </fieldset>
 
-              {/* Symmetrical 2-Column Body: Left (Context & Identity) | Right (Stretching Comment & Submit) */}
-              <div className="grid gap-6 lg:grid-cols-12 lg:items-stretch">
-                {/* Left 5 Cols: Feedback Type + Visitor Role + Optional Name */}
-                <div className="flex flex-col justify-between gap-4 lg:col-span-5">
-                  <fieldset className="min-w-0 border-0 p-0 m-0">
-                    <legend className="text-xs font-bold text-slate-800">
+              {/* Row 3: Symmetrical 2-Column Body with Calm Segmented Tracks & Generous Gaps */}
+              <div className="grid gap-7 lg:grid-cols-12 lg:items-stretch lg:gap-10">
+                {/* Left 5 Cols: Calm Segmented Controls + Optional Name */}
+                <div className="flex flex-col justify-between gap-6 lg:col-span-5">
+                  <fieldset className="min-w-0 border-0 p-0">
+                    <legend className="block pb-2.5 text-xs font-bold text-slate-800">
                       Jenis Masukan
                     </legend>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/85 p-1.5">
                       {(
                         [
                           ["ulasan", "Ulasan Web"],
@@ -650,19 +603,13 @@ export function VisitorFeedbackSection({
                             <label
                               htmlFor={radioId}
                               className={cn(
-                                "flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-center text-xs font-bold transition-colors",
+                                "flex min-h-10 cursor-pointer items-center justify-center rounded-lg px-3 py-2 text-center text-xs font-bold transition-all",
                                 checked
-                                  ? "border-red-700 bg-red-700 text-white shadow-xs"
-                                  : "border-slate-300/90 bg-white text-slate-700 hover:border-red-300 hover:text-red-800",
+                                  ? "bg-white text-red-800 shadow-xs ring-1 ring-slate-200/90"
+                                  : "text-slate-600 hover:text-slate-900",
                               )}
                             >
-                              {checked && (
-                                <Check
-                                  className="size-3.5 shrink-0"
-                                  aria-hidden="true"
-                                />
-                              )}
-                              <span>{label}</span>
+                              {label}
                             </label>
                           </div>
                         );
@@ -670,11 +617,11 @@ export function VisitorFeedbackSection({
                     </div>
                   </fieldset>
 
-                  <fieldset className="min-w-0 border-0 p-0 m-0">
-                    <legend className="text-xs font-bold text-slate-800">
+                  <fieldset className="min-w-0 border-0 p-0">
+                    <legend className="block pb-2.5 text-xs font-bold text-slate-800">
                       Status Pengunjung
                     </legend>
-                    <div className="mt-2 grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/85 p-1.5">
                       {ALLOWED_VISITOR_ROLES.map((roleOpt) => {
                         const roleId = `${baseId}-role-${roleOpt}`;
                         const checked = visitorRole === roleOpt;
@@ -692,10 +639,10 @@ export function VisitorFeedbackSection({
                             <label
                               htmlFor={roleId}
                               className={cn(
-                                "flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-2 py-2 text-xs font-bold transition-colors",
+                                "flex min-h-10 cursor-pointer items-center justify-center rounded-lg px-2.5 py-2 text-xs font-bold transition-all",
                                 checked
-                                  ? "border-slate-900 bg-slate-900 text-white shadow-xs"
-                                  : "border-slate-300/90 bg-white text-slate-700 hover:border-slate-400",
+                                  ? "bg-white text-red-800 shadow-xs ring-1 ring-slate-200/90"
+                                  : "text-slate-600 hover:text-slate-900",
                               )}
                             >
                               {roleOpt}
@@ -707,7 +654,7 @@ export function VisitorFeedbackSection({
                   </fieldset>
 
                   <div>
-                    <div className="flex items-baseline justify-between gap-2">
+                    <div className="mb-2.5 flex items-baseline justify-between gap-3">
                       <label
                         htmlFor={nameInputId}
                         className="text-xs font-bold text-slate-800"
@@ -731,16 +678,16 @@ export function VisitorFeedbackSection({
                       value={reviewerName}
                       onChange={(e) => setReviewerName(e.target.value)}
                       aria-describedby={nameHintId}
-                      placeholder="Contoh: Ahmad Fauzi"
-                      className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300/95 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 sm:text-sm"
+                      placeholder="Contoh: Rizky Pratama"
+                      className="block min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 sm:text-sm"
                     />
                   </div>
                 </div>
 
-                {/* Right 7 Cols: Flex-Stretching Comment Textarea + Privacy & Submit Footer */}
-                <div className="flex flex-col justify-between gap-3 lg:col-span-7">
+                {/* Right 7 Cols: Spacious Textarea + Clean Unboxed Footer Action */}
+                <div className="flex flex-col justify-between gap-5 lg:col-span-7">
                   <div className="flex flex-1 flex-col">
-                    <div className="flex items-baseline justify-between gap-2">
+                    <div className="mb-2.5 flex items-baseline justify-between gap-3">
                       <label
                         htmlFor={commentInputId}
                         className="text-xs font-bold text-slate-800"
@@ -756,7 +703,7 @@ export function VisitorFeedbackSection({
                         id={commentHintId}
                         className="text-xs font-medium text-slate-500 tabular-nums"
                       >
-                        {comment.length} / 800 karakter
+                        {comment.length} / 800
                       </span>
                     </div>
 
@@ -764,7 +711,7 @@ export function VisitorFeedbackSection({
                       ref={commentRef}
                       id={commentInputId}
                       name="comment"
-                      rows={4}
+                      rows={5}
                       required
                       minLength={10}
                       maxLength={800}
@@ -796,14 +743,14 @@ export function VisitorFeedbackSection({
                       }
                       placeholder={
                         feedbackType === "saran"
-                          ? "Jelaskan fitur yang perlu diperbaiki, kendala yang ditemui, atau ide pengembangan baru (minimal 10 karakter)..."
-                          : "Bagikan pengalaman Anda menggunakan katalog buku/skripsi, pembaca flipbook, atau asisten AI Tama (minimal 10 karakter)..."
+                          ? "Ceritakan bagian mana yang perlu diperbaiki, kendala yang ditemui, atau fitur yang diharapkan (minimal 10 karakter)..."
+                          : "Bagikan pengalaman Anda menggunakan katalog koleksi, pembaca flipbook, atau asisten AI Tama (minimal 10 karakter)..."
                       }
                       className={cn(
-                        "mt-2 block min-h-[126px] w-full flex-1 resize-y rounded-xl border bg-white px-3.5 py-3 text-base leading-relaxed text-slate-900 placeholder:text-slate-400 transition-colors sm:text-sm",
+                        "block min-h-[156px] w-full flex-1 resize-y rounded-xl border bg-white px-4 py-3.5 text-base leading-relaxed text-slate-900 placeholder:text-slate-400 transition-colors sm:text-sm",
                         errors.comment
                           ? "border-red-600 bg-red-50/25"
-                          : "border-slate-300/95 hover:border-slate-400",
+                          : "border-slate-300 hover:border-slate-400",
                       )}
                     />
 
@@ -811,30 +758,28 @@ export function VisitorFeedbackSection({
                       <p
                         id={commentErrorId}
                         role="alert"
-                        className="mt-1.5 text-xs font-semibold text-red-700"
+                        className="mt-2 text-xs font-semibold text-red-700"
                       >
                         {errors.comment}
                       </p>
                     )}
                   </div>
 
-                  {/* Aligned Bottom Action Row: Privacy Control + Primary Submit Button */}
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  {/* Clean Unboxed Privacy Note + Single High-Contrast Primary CTA */}
+                  <div className="flex flex-col gap-4 pt-1 sm:flex-row sm:items-center sm:justify-between">
                     {feedbackType === "saran" ? (
-                      <div className="inline-flex min-h-12 flex-1 items-center gap-2 rounded-xl border border-slate-200/90 bg-slate-50/90 px-3.5 py-2.5 text-xs text-slate-700">
+                      <p className="inline-flex items-center gap-2 text-xs leading-relaxed text-slate-600">
                         <Lock
-                          className="size-4 shrink-0 text-rose-700"
+                          className="size-4 shrink-0 text-red-700"
                           aria-hidden="true"
                         />
                         <span>
-                          <strong className="font-bold text-slate-900">
-                            Privat Admin:
-                          </strong>{" "}
-                          Masuk langsung ke kotak saran pengelola.
+                          Saran perbaikan otomatis dikirim secara privat ke
+                          Dashboard Admin.
                         </span>
-                      </div>
+                      </p>
                     ) : (
-                      <div className="flex min-h-12 flex-1 items-center gap-2.5 rounded-xl border border-slate-200/85 bg-slate-50/80 px-3.5 py-2.5">
+                      <div className="flex items-center gap-2.5">
                         <input
                           id={privateCheckboxId}
                           name="privateOnly"
@@ -845,9 +790,9 @@ export function VisitorFeedbackSection({
                         />
                         <label
                           htmlFor={privateCheckboxId}
-                          className="cursor-pointer text-xs leading-snug text-slate-700"
+                          className="cursor-pointer text-xs leading-relaxed text-slate-600"
                         >
-                          Kirim khusus untuk Admin (sembunyikan dari beranda)
+                          Sembunyikan komentar dari beranda (khusus Admin)
                         </label>
                       </div>
                     )}
@@ -855,7 +800,7 @@ export function VisitorFeedbackSection({
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="apple-btn-gradient inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-65"
+                      className="apple-btn-gradient inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl px-7 py-3 text-sm font-extrabold text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65"
                     >
                       {isSubmitting ? (
                         <>
@@ -879,16 +824,16 @@ export function VisitorFeedbackSection({
           )}
         </div>
 
-        {/* BAND 3: Symmetrical Featured Public Reviews Strip */}
-        <div className="border-t border-slate-200/80 bg-slate-50/60 px-6 py-5 sm:px-8 sm:py-6">
+        {/* BAND 3: Curated Public Reviews Strip */}
+        <div className="border-t border-slate-200/80 bg-slate-50/55 px-6 py-6 sm:px-8 lg:px-10">
           {visibleReviews.length > 0 ? (
             <div>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
                   <h3 className="text-sm font-extrabold tracking-tight text-slate-900">
                     Ulasan Terpilih Pengunjung
                   </h3>
-                  <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600 border border-slate-200/80 tabular-nums">
+                  <span className="rounded-full border border-slate-200/80 bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600 tabular-nums">
                     {summary.featuredReviews.length} ditampilkan
                   </span>
                 </div>
@@ -897,7 +842,7 @@ export function VisitorFeedbackSection({
                   <button
                     type="button"
                     onClick={() => setShowAllFeatured((prev) => !prev)}
-                    className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-rose-300 hover:text-red-800"
+                    className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-rose-300 hover:text-red-800"
                   >
                     {showAllFeatured ? (
                       <>
@@ -918,7 +863,7 @@ export function VisitorFeedbackSection({
 
               <div
                 className={cn(
-                  "grid gap-4 items-stretch",
+                  "grid items-stretch gap-5",
                   visibleReviews.length === 1
                     ? "grid-cols-1"
                     : visibleReviews.length === 2
@@ -932,24 +877,21 @@ export function VisitorFeedbackSection({
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-dashed border-slate-300/85 bg-white/80 px-5 py-4 text-center sm:flex-row sm:text-left">
-              <div className="flex flex-col items-center gap-3 sm:flex-row">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700 border border-rose-200/70">
+            <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+              <div className="flex items-center gap-3.5">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-rose-200/70 bg-white text-red-700 shadow-2xs">
                   <MessageSquareHeart className="size-5" aria-hidden="true" />
                 </span>
                 <div>
                   <p className="text-xs font-extrabold text-slate-900">
                     Jadilah pengunjung pertama yang berbagi ulasan publik
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-600">
-                    Ulasan terpilih dari pengunjung akan tampil sejajar di area
-                    ini, sedangkan saran perbaikan masuk ke pengelola.
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                    Ulasan terpilih dari sivitas akademika dan tamu akan tampil
+                    sejajar pada bagian ini.
                   </p>
                 </div>
               </div>
-              <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                Menunggu ulasan pertama
-              </span>
             </div>
           )}
         </div>
@@ -968,18 +910,18 @@ function FeaturedReviewNote({ item }: { item: PublicReviewItem }) {
     .join("");
 
   return (
-    <article className="flex h-full flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-4 shadow-2xs transition-colors hover:border-rose-200">
+    <article className="flex h-full flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-5 shadow-2xs transition-colors hover:border-rose-200">
       <div>
         <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-rose-200/70 bg-gradient-to-br from-rose-100 to-red-50 text-xs font-extrabold text-red-900"
+              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-rose-200/70 bg-rose-50 text-xs font-extrabold text-red-900"
             >
               {initials || "PA"}
             </span>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <p className="truncate text-xs font-extrabold text-slate-900">
                   {item.reviewerName}
                 </p>
@@ -992,7 +934,7 @@ function FeaturedReviewNote({ item }: { item: PublicReviewItem }) {
                   {item.visitorRole}
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-500">
                 {formatDate(item.createdAt)}
               </p>
             </div>
@@ -1017,13 +959,13 @@ function FeaturedReviewNote({ item }: { item: PublicReviewItem }) {
           </div>
         </div>
 
-        <p className="mt-3 whitespace-pre-line text-xs leading-relaxed text-slate-700">
+        <p className="mt-3.5 line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-slate-700">
           {item.comment}
         </p>
       </div>
 
-      <div className="mt-3 flex items-center gap-1.5 border-t border-slate-100 pt-2.5 text-xs font-semibold text-slate-500">
-        <CategoryIcon className="size-3.5 text-rose-700" aria-hidden="true" />
+      <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 text-xs font-semibold text-slate-500">
+        <CategoryIcon className="size-3.5 text-red-700" aria-hidden="true" />
         <span>{REVIEW_CATEGORY_SHORT_LABELS[item.category]}</span>
       </div>
     </article>
