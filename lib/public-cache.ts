@@ -6,6 +6,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { hasValidSupabaseConfig } from "@/lib/supabase-config";
 import { fetchCatalogData } from "@/lib/supabase";
 import { fetchEbooksFromApi } from "@/lib/ebooks";
+import { getPublicWebsiteReviewSummary } from "@/lib/website-reviews-store";
 
 export const PUBLIC_REVALIDATE_SECONDS = 300;
 export const PUBLIC_CATALOG_LIMIT = 500;
@@ -149,6 +150,17 @@ export const fetchPublicLandingStats = unstable_cache(
   {
     revalidate: PUBLIC_REVALIDATE_SECONDS,
     tags: ["public-catalog", "public-landing"],
+  },
+);
+
+export const fetchPublicReviewSummary = unstable_cache(
+  async () => {
+    return getPublicWebsiteReviewSummary();
+  },
+  ["public-review-summary-v1"],
+  {
+    revalidate: 60,
+    tags: ["public-reviews", "public-landing"],
   },
 );
 

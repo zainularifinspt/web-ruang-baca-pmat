@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, type ComponentType } from "react";
+import { useEffect, useMemo, useState, type ComponentType } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -9,8 +9,10 @@ import {
   CalendarDays,
   FileDown,
   GraduationCap,
+  MessageSquareHeart,
   Plus,
   ScanLine,
+  Star,
   Users,
 } from "lucide-react";
 import { AdminPageHeading } from "@/components/admin-page-heading";
@@ -30,7 +32,8 @@ import {
   countVisitsForToday,
 } from "@/hooks/use-realtime-attendances";
 import { cn, formatDate } from "@/lib/utils";
-import type { Attendance, Book, Thesis } from "@/lib/types";
+import type { Attendance, Book, PublicReviewSummary, Thesis, WebsiteReview } from "@/lib/types";
+import { REVIEW_CATEGORY_SHORT_LABELS, REVIEW_STATUS_LABELS } from "@/lib/website-reviews";
 
 export function DashboardOverview({
   attendances,
@@ -59,6 +62,26 @@ export function DashboardOverview({
   const canEdit = role === "admin" || role === "petugas";
   const canReport = role === "admin" || role === "dosen";
   const firstName = userDisplayName.split(" ")[0] || "Admin";
+  const [recentReviews, setRecentReviews] = useState<WebsiteReview[]>([]);
+  const [reviewSummary, setReviewSummary] = useState<PublicReviewSummary | null>(null);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/reviews?scope=admin", { signal: controller.signal, cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || controller.signal.aborted) return;
+        if (Array.isArray(data.reviews)) setRecentReviews(data.reviews);
+        if (data.summary) setReviewSummary(data.summary);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setReviewsLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
+
   return (
     <div className="space-y-6">
       <AdminPageHeading
@@ -173,6 +196,10 @@ export function DashboardOverview({
             <ScanLine />
             Buka presensi
           </Link>
+          <Link href="/dashboard/ulasan" className="admin-shortcut shortcut-rose">
+            <MessageSquareHeart />
+            Ulasan &amp; saran
+          </Link>
           {canReport && (
             <Link
               href="/dashboard/laporan"
@@ -280,6 +307,31 @@ export function DashboardOverview({
           )}
         </SectionCard>
       </div>
+
+      <SectionCard
+        title="Ulasan & saran pengunjung terbaru"
+        description={
+          reviewSummary && reviewSummary.totalCount > 0
+            ? `Rata-rata ${reviewSummary.averageRating.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/5 dari ${reviewSummary.totalCount.toLocaleString("id-ID")} masukan pengunjung.`
+            : "Penilaian bintang dan kotak saran perbaikan dari halaman utama."
+        }
+        action={<MoreLink href="/dashboard/ulasan" />}
+      >
+        {reviewsLoading ? (
+          <PanelSkeleton />
+        ) : recentReviews.length ? (
+          <div className="divide-y divide-slate-100">
+            {recentReviews.slice(0, 4).map((item) => (
+              <RecentReviewRow key={item.id} item={item} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title="Belum ada masukan pengunjung"
+            description="Ulasan dan saran perbaikan yang dikirim pengunjung dari halaman utama akan muncul di sini."
+          />
+        )}
+      </SectionCard>
     </div>
   );
 }
@@ -332,6 +384,47 @@ function AttendanceItem({ item }: { item: Attendance }) {
         <span className="admin-status">{item.visitorStatus}</span>
         <p className="mt-1.5 text-[10px] text-slate-500">
           {formatDate(item.visitedAt)}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function RecentReviewRow({ item }: { item: WebsiteReview }) {
+  return (
+    <div className="flex items-start gap-3 py-3.5">
+      <span className="admin-person-avatar" aria-hidden="true">
+        {item.reviewerName
+          .split(" ")
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((s) => s[0]?.toUpperCase() ?? "")
+          .join("") || "PA"}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="truncate text-sm font-bold text-slate-800">
+            {item.reviewerName}
+          </p>
+          <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-bold text-amber-900">
+            <Star className="size-3 fill-amber-400 text-amber-500" aria-hidden="true" />
+            {item.rating}/5
+          </span>
+          <span className="admin-status">
+            {item.feedbackType === "saran" ? "Saran" : "Ulasan"} ·{" "}
+            {REVIEW_CATEGORY_SHORT_LABELS[item.category]}
+          </span>
+        </div>
+        <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">
+          {item.comment}
+        </p>
+      </div>
+      <div className="shrink-0 text-right">
+        <span className="admin-status">
+          {REVIEW_STATUS_LABELS[item.status]}
+        </span>
+        <p className="mt-1.5 text-[10px] text-slate-500">
+          {formatDate(item.createdAt)}
         </p>
       </div>
     </div>

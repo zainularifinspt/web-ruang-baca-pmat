@@ -112,3 +112,47 @@ export type WhatsAppSubmission = {
   response: string;
   receivedAt: string;
 };
+
+export type ReviewCategory =
+  | "katalog"
+  | "flipbook"
+  | "chatbot"
+  | "tampilan"
+  | "layanan";
+
+export type ReviewFeedbackType = "ulasan" | "saran";
+
+export type ReviewStatus = "baru" | "ditinjau" | "selesai";
+
+export type WebsiteReview = {
+  id: string;
+  reviewerName: string;
+  isAnonymous: boolean;
+  visitorRole: VisitorStatus;
+  rating: number;
+  feedbackType: ReviewFeedbackType;
+  category: ReviewCategory;
+  comment: string;
+  isPublic: boolean;
+  status: ReviewStatus;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PublicReviewItem = {
+  id: string;
+  reviewerName: string;
+  visitorRole: VisitorStatus;
+  rating: number;
+  category: ReviewCategory;
+  comment: string;
+  createdAt: string;
+};
+
+export type PublicReviewSummary = {
+  totalCount: number;
+  averageRating: number;
+  distribution: Record<1 | 2 | 3 | 4 | 5, number>;
+  categoryCounts: Record<ReviewCategory, number>;
+  featuredReviews: PublicReviewItem[];
+};

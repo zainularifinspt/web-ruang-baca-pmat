@@ -19,9 +19,11 @@ import { LandingBodyBackdrop } from "@/components/landing-body-backdrop";
 import { LandingSearchForm } from "@/components/landing-search-form";
 import { MathGeometricBackdrop } from "@/components/math-geometric-backdrop";
 import { PublicNav } from "@/components/public-nav";
+import { VisitorFeedbackSection } from "@/components/visitor-feedback-section";
 import { WebsiteVisitorStat } from "@/components/website-visitor-stat";
 import {
   fetchPublicLandingStats,
+  fetchPublicReviewSummary,
   fetchPublicVisitorRows,
 } from "@/lib/public-cache";
 
@@ -201,6 +203,11 @@ export default function HomePage() {
           <Suspense fallback={<StatsSkeleton />}>
             <StatsSection />
           </Suspense>
+
+          {/* Ulasan, Rating & Saran Perbaikan Pengunjung (Async Streaming) */}
+          <Suspense fallback={<FeedbackSectionSkeleton />}>
+            <FeedbackShowcaseSection />
+          </Suspense>
         </div>
       </main>
       <Footer />
@@ -262,6 +269,26 @@ function StatsSkeleton() {
   );
 }
 
+
+async function FeedbackShowcaseSection() {
+  const summary = await fetchPublicReviewSummary();
+  return <VisitorFeedbackSection initialSummary={summary} />;
+}
+
+function FeedbackSectionSkeleton() {
+  return (
+    <section className="relative mx-auto max-w-6xl px-4 pb-20 pt-6 sm:px-6 z-10">
+      <div className="mb-8 space-y-2">
+        <div className="h-8 w-72 animate-pulse rounded-xl bg-slate-200/70" />
+        <div className="h-4 w-96 max-w-full animate-pulse rounded-lg bg-slate-100/80" />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1.18fr)]">
+        <div className="feedback-glass-surface h-80 animate-pulse p-6" />
+        <div className="feedback-glass-surface h-[30rem] animate-pulse p-6" />
+      </div>
+    </section>
+  );
+}
 
 function StatTile({
   icon: Icon,
@@ -331,6 +358,7 @@ function Footer() {
             ["Katalog Skripsi", "/katalog?tab=theses"],
             ["Pencarian Scopus", "/scopus"],
             ["Presensi Pengunjung", "/presensi"],
+            ["Ulasan & Saran", "/#ulasan"],
             ["Login Admin", "/login?redirectTo=/dashboard"],
           ]}
         />
