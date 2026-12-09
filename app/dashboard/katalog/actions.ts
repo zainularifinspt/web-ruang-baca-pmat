@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
+import { after } from "next/server";
 import { read, utils } from "xlsx";
 import { requireStaffRole, requireActiveStaffRole } from "@/lib/auth-guards";
 import {
@@ -9,6 +10,7 @@ import {
   writeThesisPdfOverride,
   writeThesisVerificationOverride,
 } from "@/lib/catalog-verification-store";
+import { indexThesisOnDemandById } from "@/lib/reader/auto-index";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import {
   clearThesisSheetPdfCache,
@@ -89,6 +91,13 @@ export async function createThesis(values: ThesisFormValues): Promise<CatalogAct
   );
   revalidateCatalogPaths();
 
+  if (result.ok && result.id) {
+    const insertedId = result.id;
+    after(async () => {
+      await indexThesisOnDemandById(insertedId).catch(() => false);
+    });
+  }
+
   return result.ok
     ? success("Skripsi berhasil ditambahkan.")
     : failure(result.message);
@@ -144,6 +153,7 @@ export async function syncThesisFromGoogleSheets(
     }
 
     let addedCount = 0;
+    const insertedIds: string[] = [];
     const inputBy = await getInputActorName(auth.user.id, auth.user.email);
 
     for (const candidate of candidates) {
@@ -172,10 +182,24 @@ export async function syncThesisFromGoogleSheets(
         verificationStatus: "approved",
       });
 
-      if (result.ok) addedCount++;
+      if (result.ok) {
+        addedCount++;
+        if (result.id) insertedIds.push(result.id);
+      }
     }
 
     revalidateCatalogPaths();
+
+    if (insertedIds.length > 0) {
+      // Index newly synced theses sequentially in background (bounded to avoid serverless timeout)
+      const idsToIndex = insertedIds.slice(0, 12);
+      after(async () => {
+        for (const thesisId of idsToIndex) {
+          await indexThesisOnDemandById(thesisId).catch(() => false);
+        }
+      });
+    }
+
     return { ok: true, message: `${addedCount} data skripsi baru ditambahkan ke katalog.`, count: addedCount };
   } catch (error) {
     return failure(error instanceof Error ? error.message : "Terjadi kesalahan saat memproses data.");
@@ -529,6 +553,12 @@ export async function updateThesis(
   const result = await safelyMutateCatalog(() => updateThesisRow(id, omitPayloadKeys(thesisPayload(values), ["verification_status"])));
   revalidateCatalogPaths();
 
+  if (result.ok) {
+    after(async () => {
+      await indexThesisOnDemandById(id).catch(() => false);
+    });
+  }
+
   return result.ok ? success("Skripsi berhasil diperbarui.") : failure(result.message);
 }
 
@@ -602,6 +632,12 @@ export async function updateCollectionVerificationStatus(
   revalidateCatalogPaths();
   revalidatePath("/dashboard/verifikasi");
 
+  if (result.ok && type === "thesis" && status === "approved") {
+    after(async () => {
+      await indexThesisOnDemandById(id).catch(() => false);
+    });
+  }
+
   return result;
 }
 
@@ -655,7 +691,10 @@ async function updateBookRow(id: string, payload: MutationPayload) {
   return success("ok");
 }
 
-async function insertThesis(payload: MutationPayload, options?: InsertCatalogOptions) {
+async function insertThesis(
+  payload: MutationPayload,
+  options?: InsertCatalogOptions,
+): Promise<CatalogActionResult & { id?: string }> {
   const dbPayload = omitPayloadKeys(payload, ["pdf_r2"]);
   const { data, error } = await createSupabaseAdminClient()
     .from("theses")
@@ -665,7 +704,8 @@ async function insertThesis(payload: MutationPayload, options?: InsertCatalogOpt
   if (!error) {
     await writeInputAuditFromInsert(data, options);
     await writeThesisPdfOverrideFromPayload(data, payload);
-    return success("ok");
+    const id = typeof data?.id === "string" || typeof data?.id === "number" ? String(data.id) : undefined;
+    return { ok: true, message: "ok", id };
   }
 
   if (
@@ -701,7 +741,11 @@ async function insertThesis(payload: MutationPayload, options?: InsertCatalogOpt
   await writeInputAuditFromInsert(fallbackData, options);
   await writeVerificationOverrideFromInsert(fallbackData, options);
   await writeThesisPdfOverrideFromPayload(fallbackData, payload);
-  return success("ok");
+  const id =
+    typeof fallbackData?.id === "string" || typeof fallbackData?.id === "number"
+      ? String(fallbackData.id)
+      : undefined;
+  return { ok: true, message: "ok", id };
 }
 
 async function updateThesisRow(id: string, payload: MutationPayload) {
@@ -832,15 +876,15 @@ function revalidateCatalogPaths() {
   revalidatePath("/theses/[id]");
 }
 
-async function safelyMutateCatalog(
-  operation: () => Promise<CatalogActionResult>,
-): Promise<CatalogActionResult> {
+async function safelyMutateCatalog<T extends CatalogActionResult>(
+  operation: () => Promise<T>,
+): Promise<T> {
   try {
     return await operation();
   } catch (error) {
     return failure(
       error instanceof Error ? error.message : "Gagal memperbarui data katalog.",
-    );
+    ) as T;
   }
 }
 

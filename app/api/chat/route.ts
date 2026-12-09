@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { journalCatalogAnswer } from "@/lib/reader/journals";
 import {
   bookExclusionAnswer,
@@ -25,6 +25,7 @@ import {
   buildCatalogMetadataSource,
   retrieveOnDemandSources,
 } from "@/lib/reader/on-demand";
+import { persistThesisDocumentIndex } from "@/lib/reader/auto-index";
 import { embedQuestion } from "@/lib/reader/embedding";
 import {
   chatSession,
@@ -37,7 +38,7 @@ import {
   reservedCost,
 } from "@/lib/reader/chat";
 import type { Thesis } from "@/lib/types";
-import type { ChatResult, ReaderSource } from "@/lib/reader/types";
+import type { ChatResult, ReaderDocument, ReaderSource } from "@/lib/reader/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -284,7 +285,18 @@ export async function POST(request: NextRequest) {
             ` ${normalizedQuestion} `.includes(` ${title} `)
           );
         });
-        if (named.length === 1) namedItem = named[0];
+        if (named.length === 1) {
+          namedItem = named[0];
+        } else {
+          const namedByAuthor = verifiedTheses.filter((item) => {
+            const author = normalizeText(item.studentName);
+            return (
+              author.length >= 6 &&
+              ` ${normalizedQuestion} `.includes(` ${author} `)
+            );
+          });
+          if (namedByAuthor.length === 1) namedItem = namedByAuthor[0];
+        }
 
         const partialCandidates: NonNullable<
           ThesisRetrievalContext["partialCandidates"]
@@ -332,7 +344,7 @@ export async function POST(request: NextRequest) {
     }
 
     const asksAnalyticalOrMethod =
-      /\b(?:siapa|berapa|metode|metodologi|kualitatif|kuantitatif|eksperimen|pengembangan|ptk|pembimbing|abstrak|hasil|kesimpulan)\b/.test(
+      /\b(?:siapa|berapa|metode|metodologi|kualitatif|kuantitatif|eksperimen|pengembangan|ptk|pembimbing|abstrak|hasil|kesimpulan|isi|ringkas|ringkasan|tujuan|rumusan|sampel|subjek|instrumen|desain|pendekatan|variabel|temuan|membahas)\b/.test(
         normalizedQuestion,
       );
 
@@ -358,8 +370,11 @@ export async function POST(request: NextRequest) {
     }
 
     const retrievalQuery = namedItem
-      ? normalizedQuestion.replace(normalizeText(namedItem.title), " ").trim() ||
-        question
+      ? normalizedQuestion
+          .replace(normalizeText(namedItem.title), " ")
+          .replace(normalizeText(namedItem.studentName), " ")
+          .replace(/\s+/g, " ")
+          .trim() || question
       : question;
     const thesisMethod =
       (doc?.kind === "thesis" || scopedItem?.type === "thesis") &&
@@ -379,6 +394,17 @@ export async function POST(request: NextRequest) {
         normalizedQuestion,
       );
 
+    const schedulePersist = (extractedDoc: ReaderDocument) => {
+      if (extractedDoc.kind !== "thesis" || !extractedDoc.chunks.length) return;
+      try {
+        after(async () => {
+          await persistThesisDocumentIndex(extractedDoc).catch(() => false);
+        });
+      } catch {
+        void persistThesisDocumentIndex(extractedDoc).catch(() => false);
+      }
+    };
+
     let pdfSources: ReaderSource[] = [];
     let resolvedDocThesis: Thesis | null = namedItem || null;
     if (scopedItem) {
@@ -387,6 +413,7 @@ export async function POST(request: NextRequest) {
         retrievalQuery,
         embedding,
         scope?.page,
+        schedulePersist,
       );
     } else if (!pureSiteQuestion) {
       try {
@@ -432,11 +459,60 @@ export async function POST(request: NextRequest) {
               resolvedDocThesis,
               retrievalQuery,
               embedding,
+              undefined,
+              schedulePersist,
             );
             const liveChunks = onDemand.filter((s) => s.page !== undefined);
             if (liveChunks.length > 0) {
               pdfSources = [...liveChunks, ...pdfSources].slice(0, 6);
             }
+          }
+        }
+      } else if (
+        !scope &&
+        !doc &&
+        asksAnalyticalOrMethod &&
+        retrievalContext?.allowedTheses
+      ) {
+        // Fallback for newly uploaded theses not yet in reader_documents when asked from global chat
+        const allowed = retrievalContext.allowedTheses;
+        const coveredIds = new Set(
+          pdfSources
+            .map((s) => s.id.match(/^thesis-([^:]+):/)?.[1])
+            .filter((id): id is string => Boolean(id)),
+        );
+        const candidateIds = [
+          ...catalogSources
+            .map((s) => s.id.replace(/^catalog-thesis-/, ""))
+            .filter((id) => id && !coveredIds.has(id)),
+          ...(pdfSources.length < 3
+            ? (retrievalContext.partialCandidates ?? [])
+                .map((c) => c.thesisId)
+                .filter((id) => id && !coveredIds.has(id))
+            : []),
+        ];
+        const uniqueUnindexed = [...new Set(candidateIds)]
+          .map((id) => allowed.get(id))
+          .filter((item): item is Thesis => Boolean(item))
+          .slice(0, 2);
+
+        if (uniqueUnindexed.length > 0) {
+          const liveResults = await Promise.all(
+            uniqueUnindexed.map((candidate) =>
+              retrieveOnDemandSources(
+                candidate,
+                retrievalQuery,
+                embedding,
+                undefined,
+                schedulePersist,
+              ),
+            ),
+          );
+          const liveChunks = liveResults
+            .flat()
+            .filter((s) => s.page !== undefined);
+          if (liveChunks.length > 0) {
+            pdfSources = [...liveChunks, ...pdfSources].slice(0, 6);
           }
         }
       }

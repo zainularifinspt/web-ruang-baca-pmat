@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import type { Book, Thesis } from "@/lib/types";
-import { chunkPages, readerUrl, retrieveChunks } from "./core";
+import { READER_POLICY, chunkPages, readerUrl, retrieveChunks } from "./core";
 import { downloadPdf } from "./network";
 import type { ReaderDocument, ReaderKind, ReaderPage, ReaderSource } from "./types";
 
@@ -317,7 +318,7 @@ async function extractSinglePageLines(
   }
 }
 
-async function extractOnDemandDocument(
+export async function extractOnDemandDocument(
   item: Book | Thesis,
   pdfUrl: string,
 ): Promise<ReaderDocument | null> {
@@ -328,6 +329,11 @@ async function extractOnDemandDocument(
 
   try {
     const buffer = await downloadPdf(pdfUrl);
+    const sourceHash = createHash("sha256").update(buffer).digest("hex");
+    const revision = createHash("sha256")
+      .update(sourceHash + READER_POLICY + "thesis-text-v2none")
+      .digest("hex")
+      .slice(0, 20);
     const pdfjs = await loadServerPdfjs();
     const pdfDoc = await pdfjs.getDocument({
       data: new Uint8Array(buffer),
@@ -377,7 +383,7 @@ async function extractOnDemandDocument(
     for (let i = 0; i < totalPages; i++) {
       const pageNum = i + 1;
       if (hidden.has(pageNum)) continue;
-      const text = pageTexts[i];
+      const text = pageTexts[i].replace(/\u0000/g, "");
       const quality =
         text.length < 30
           ? "image"
@@ -405,10 +411,10 @@ async function extractOnDemandDocument(
       kind: item.type,
       title: item.title,
       author: item.type === "book" ? item.author : item.studentName,
-      revision: "live",
-      sourceHash: "live",
+      revision,
+      sourceHash,
       sourceUrl: pdfUrl,
-      policy: "public-v1-no-chapter-iv",
+      policy: READER_POLICY,
       createdAt: new Date().toISOString(),
       totalPages,
       outline: [],
@@ -438,6 +444,7 @@ export async function retrieveOnDemandSources(
   question: string,
   embedding?: number[],
   page?: number,
+  onExtracted?: (doc: ReaderDocument) => void,
 ): Promise<ReaderSource[]> {
   const metadataSource = buildCatalogMetadataSource(item, 0);
   const pdfUrl =
@@ -449,10 +456,11 @@ export async function retrieveOnDemandSources(
   if (!pdfUrl) return metadata;
 
   const doc = await extractOnDemandDocument(item, pdfUrl);
-  if (
-    !doc ||
-    (page !== undefined && !doc.pages.some((p) => p.number === page))
-  ) {
+  if (!doc) {
+    return metadata;
+  }
+  onExtracted?.(doc);
+  if (page !== undefined && !doc.pages.some((p) => p.number === page)) {
     return metadata;
   }
 
