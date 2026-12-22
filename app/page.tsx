@@ -42,25 +42,24 @@ export default function HomePage() {
     <div className="min-h-screen public-page text-slate-900 antialiased">
       <PublicNav />
       <main className="relative overflow-hidden">
-        <section className="relative overflow-hidden text-white pb-36 pt-10 sm:pb-44 sm:pt-16 lg:pb-52 lg:pt-20">
+        <section className="relative overflow-hidden text-white pb-36 pt-10 sm:pb-44 sm:pt-16 lg:pt-20">
           <PublicHeroBackdrop page="home" />
           <MathGeometricBackdrop />
 
           <div className="relative z-10 mx-auto max-w-5xl px-4 text-center sm:px-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-rose-400/40 bg-rose-950/70 px-4 py-1.5 text-xs font-bold text-rose-100 shadow-md backdrop-blur-md mb-6 sm:mb-8">
+            <div className="public-hero-label mb-5 sm:mb-6">
               <Image src="/ulm-logo.png" alt="Logo Universitas Lambung Mangkurat" width={18} height={18} className="size-4 object-contain drop-shadow-xs" />
               <span>Jurusan Pendidikan Matematika FKIP ULM</span>
             </div>
 
-            <h1 className="mx-auto max-w-5xl text-4xl font-black tracking-[-0.04em] sm:text-[clamp(3rem,6.1vw,5.5rem)] leading-[1.18] sm:leading-[1.14] lg:leading-[1.18] drop-shadow-[0_6px_28px_rgba(0,0,0,0.75)]">
-              <span className="hero-title-gradient block sm:inline-block">
+            <h1 className="mx-auto max-w-5xl text-4xl font-black tracking-[-0.04em] sm:text-[clamp(3rem,5.5vw,5rem)] leading-[1.18] sm:leading-[1.14] lg:leading-[1.18]">
+              <span className="public-hero-title">
                 Ruang Baca
                 <br />
                 Pendidikan Matematika
               </span>
             </h1>
 
-            {/* Interactive Pitch-Style Prompt Search Card */}
             <div className="mt-8 sm:mt-11">
               <LandingSearchForm />
             </div>
@@ -79,7 +78,7 @@ export default function HomePage() {
               {/* Katalog Buku & E-Book Button */}
               <Link
                 href="/katalog?tab=books"
-                className="group apple-bento-card p-5.5 flex flex-col justify-between overflow-hidden"
+                className="group apple-bento-card public-service-card p-5.5 flex flex-col justify-between overflow-hidden"
               >
                 <div className="pointer-events-none absolute -right-12 -top-12 size-36 rounded-full bg-red-500/10 blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 <div className="relative z-10">
@@ -107,7 +106,7 @@ export default function HomePage() {
               {/* Katalog Skripsi Button */}
               <Link
                 href="/katalog?tab=theses"
-                className="group apple-bento-card p-5.5 flex flex-col justify-between overflow-hidden"
+                className="group apple-bento-card public-service-card p-5.5 flex flex-col justify-between overflow-hidden"
               >
                 <div className="pointer-events-none absolute -right-12 -top-12 size-36 rounded-full bg-rose-500/10 blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 <div className="relative z-10">
@@ -135,7 +134,7 @@ export default function HomePage() {
               {/* Pencarian Scopus Button */}
               <Link
                 href="/scopus"
-                className="group apple-bento-card p-5.5 flex flex-col justify-between overflow-hidden"
+                className="group apple-bento-card public-service-card p-5.5 flex flex-col justify-between overflow-hidden"
               >
                 <div className="pointer-events-none absolute -right-12 -top-12 size-36 rounded-full bg-orange-500/10 blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 <div className="relative z-10">
@@ -163,7 +162,7 @@ export default function HomePage() {
               {/* Presensi Button */}
               <Link
                 href="/presensi"
-                className="group apple-bento-card p-5.5 flex flex-col justify-between overflow-hidden"
+                className="group apple-bento-card public-service-card p-5.5 flex flex-col justify-between overflow-hidden"
               >
                 <div className="pointer-events-none absolute -right-12 -top-12 size-36 rounded-full bg-red-500/10 blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 <div className="relative z-10">

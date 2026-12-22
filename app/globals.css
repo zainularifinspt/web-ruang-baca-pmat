@@ -176,16 +176,21 @@ html {
   );
 }
 
-/* Keep public headings legible against the crimson background. */
-/* impeccable-disable gradient-text */
-.hero-title-gradient {
-  text-wrap: balance;
-  background: linear-gradient(125deg, #ffffff 0%, #fff6f1 36%, #ffdecc 72%, #ffde8c 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  color: transparent;
+.public-hero-title {
   display: inline-block;
+  text-wrap: balance;
+  color: #fffaf1;
+}
+
+.public-hero-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: #ffe4b4;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
 }
 
 /* Apple & Gemini Aesthetic System */
@@ -198,11 +203,7 @@ html {
 }
 
 .public-page {
-  background:
-    radial-gradient(circle, #bc374219 1px, transparent 1.2px) 0 0 / 24px 24px,
-    radial-gradient(ellipse 55% 760px at left 460px, #ffe3d2, transparent),
-    radial-gradient(ellipse 55% 800px at right 560px, #f1e3ff, transparent),
-    #fffbfa;
+  background: linear-gradient(#f6f0e9, #fcfbf9 70rem);
 }
 
 .apple-mesh-body {
@@ -257,6 +258,13 @@ html {
     0 25px 50px -12px rgba(225, 29, 72, 0.12),
     0 0 0 1px rgba(244, 63, 94, 0.15),
     inset 0 1px 2px 0 rgba(255, 255, 255, 1);
+}
+
+/* Cards straddling the gold rule need an opaque surface. */
+.apple-bento-card.public-service-card {
+  background: white;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .apple-glass-pill {

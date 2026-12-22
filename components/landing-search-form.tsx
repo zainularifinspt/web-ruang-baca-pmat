@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, BookOpen, Globe2, GraduationCap, Layers, Search } from "lucide-react";
+import { ArrowUpRight, BookOpen, Globe2, GraduationCap, Search } from "lucide-react";
 
 export function LandingSearchForm() {
   const router = useRouter();
@@ -29,10 +29,9 @@ export function LandingSearchForm() {
 
   return (
     <div className="mx-auto w-full max-w-2xl sm:max-w-3xl">
-      {/* Pitch-Style Glowing Frosted Glass Prompt Card */}
       <form
         onSubmit={handleSubmit}
-        className="group relative rounded-3xl bg-white/90 backdrop-blur-2xl p-4 sm:p-5.5 text-left shadow-[0_30px_70px_-15px_rgba(0,0,0,0.65),0_0_45px_rgba(244,63,94,0.28)] ring-1 ring-white/60 border border-white/80 transition-all duration-300 focus-within:bg-white/95 focus-within:shadow-[0_35px_80px_-12px_rgba(0,0,0,0.7),0_0_60px_rgba(244,63,94,0.4)] focus-within:ring-2 focus-within:ring-rose-400"
+        className="group relative rounded-3xl bg-white p-4 sm:p-5.5 text-left shadow-xl shadow-red-950/20 transition-shadow focus-within:ring-2 focus-within:ring-amber-200"
       >
         {/* Top Input Area with Prompt Styling */}
         <div className="flex items-start gap-3">
@@ -109,7 +108,7 @@ export function LandingSearchForm() {
           <div className="w-full sm:w-auto flex justify-center">
             <button
               type="submit"
-              className="inline-flex h-10 sm:h-11 items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-red-700 hover:from-red-500 hover:to-rose-500 px-7 sm:px-7 text-xs sm:text-sm font-extrabold text-white shadow-md shadow-red-600/30 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer border-0"
+              className="inline-flex h-10 sm:h-11 items-center justify-center gap-1.5 rounded-2xl bg-red-800 hover:bg-red-900 px-7 sm:px-7 text-xs sm:text-sm font-extrabold text-white shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer border-0"
             >
               <span>Cari</span>
               <ArrowUpRight className="size-4 stroke-[2.5]" />

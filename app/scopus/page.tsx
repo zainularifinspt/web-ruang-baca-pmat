@@ -3,6 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   Building2,
+  ChartColumn,
+  Link2,
   Clock3,
   Globe2,
   LibraryBig,
@@ -29,22 +31,18 @@ export default async function ScopusPage() {
       <PublicNav initialSearchItems={searchItems} />
 
       <main className="relative overflow-hidden">
-        <section className="relative overflow-hidden pt-12 pb-28 sm:pt-16 sm:pb-36 lg:pb-44 text-center text-white">
+        <section className="relative overflow-hidden pt-12 pb-28 sm:pt-16 sm:pb-36 text-center text-white">
           <PublicHeroBackdrop page="scopus" />
 
           <FadeInStagger className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6">
             {/* Top Badges */}
             <FadeIn className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-4 sm:mb-5">
-              <span className="apple-glass-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-semibold text-white shadow-xs">
-                <span className="relative flex size-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex size-2 rounded-full bg-emerald-400"></span>
-                </span>
-                <Globe2 className="size-3.5 text-amber-300" />
+              <span className="public-hero-label">
+                <Globe2 className="size-3.5 text-amber-200" />
                 Elsevier Scopus® Hub
               </span>
 
-              <span className="apple-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold text-white shadow-xs">
+              <span className="public-hero-label">
                 <Image
                   src="/ulm-logo.png"
                   alt="Logo ULM"
@@ -57,10 +55,10 @@ export default async function ScopusPage() {
               </span>
             </FadeIn>
 
-            {/* Headline with Landing-Page Gradient */}
+            {/* Headline */}
             <FadeIn>
-              <h1 className="text-3xl sm:text-[clamp(2.25rem,4.2vw,3.75rem)] font-black tracking-tight leading-tight">
-                <span className="hero-title-gradient">
+              <h1 className="text-3xl sm:text-[clamp(2.25rem,3.9vw,3.5rem)] font-black tracking-tight leading-tight">
+                <span className="public-hero-title">
                   Pencarian Publikasi Ilmiah Scopus®
                 </span>
               </h1>
@@ -74,16 +72,16 @@ export default async function ScopusPage() {
               </p>
             </FadeIn>
 
-            {/* Quick Feature Badges with High Contrast */}
+            {/* Publication features */}
             <FadeIn className="mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-2 text-xs">
-              <span className="apple-glass-pill inline-flex items-center rounded-full px-3.5 py-1.5 font-semibold text-white shadow-xs border border-white/20 bg-white/10 drop-shadow-xs">
-                🌐 Database Terindeks Elsevier
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 text-white/95 font-medium">
+                <Globe2 className="size-3.5 text-amber-200" /> Database Terindeks Elsevier
               </span>
-              <span className="apple-glass-pill inline-flex items-center rounded-full px-3.5 py-1.5 font-semibold text-white shadow-xs border border-white/20 bg-white/10 drop-shadow-xs">
-                📊 Data Sitasi
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 text-white/95 font-medium">
+                <ChartColumn className="size-3.5 text-amber-200" /> Data Sitasi
               </span>
-              <span className="apple-glass-pill inline-flex items-center rounded-full px-3.5 py-1.5 font-semibold text-white shadow-xs border border-white/20 bg-white/10 drop-shadow-xs">
-                🔗 Tautan Halaman Artikel
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 text-white/95 font-medium">
+                <Link2 className="size-3.5 text-amber-200" /> Tautan Halaman Artikel
               </span>
             </FadeIn>
           </FadeInStagger>

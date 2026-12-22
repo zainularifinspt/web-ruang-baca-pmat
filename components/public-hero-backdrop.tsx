@@ -37,8 +37,8 @@ function Figure({ page }: { page: Exclude<HeroPage, "home"> }) {
 
 export function PublicHeroBackdrop({ page }: { page: HeroPage }) {
   return (
-    <div aria-hidden="true" className={`${styles.backdrop} ${styles[page]}`}>
-      <div className={styles.waves} />
+    <div aria-hidden="true" className={styles.backdrop}>
+      <div className={styles.pages} />
       {page !== "home" && <Figure page={page} />}
     </div>
   );

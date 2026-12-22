@@ -11,7 +11,7 @@ export function DesktopPolyhedronsBackdrop() {
   return (
     <>
       {/* Top-Left: True 3D Rotating Icosahedron (Platonic Solid - 20 Triangles) */}
-      <div className="pointer-events-auto hidden md:block absolute top-8 left-3 sm:left-8 lg:left-14 opacity-65 sm:opacity-85 hover:opacity-100 transition-all duration-300">
+      <div className="pointer-events-auto hidden md:block absolute top-8 left-3 sm:left-8 lg:left-14 opacity-40 hover:opacity-100 transition-all duration-300">
         <RotatingPolyhedron3D
           type="icosahedron"
           size={145}
@@ -22,7 +22,7 @@ export function DesktopPolyhedronsBackdrop() {
       </div>
 
       {/* Top-Right: True 3D Rotating Dodecahedron (Platonic Solid - 12 Pentagons) */}
-      <div className="pointer-events-auto hidden md:block absolute top-10 right-3 sm:right-8 lg:right-16 opacity-65 sm:opacity-85 hover:opacity-100 transition-all duration-300">
+      <div className="pointer-events-auto hidden md:block absolute top-10 right-3 sm:right-8 lg:right-16 opacity-40 hover:opacity-100 transition-all duration-300">
         <RotatingPolyhedron3D
           type="dodecahedron"
           size={145}
@@ -33,7 +33,7 @@ export function DesktopPolyhedronsBackdrop() {
       </div>
 
       {/* Mid-Left: True 3D Rotating Octahedron (Dual-Pyramid Diamond) */}
-      <div className="pointer-events-auto hidden xl:block absolute top-52 left-6 2xl:left-20 opacity-60 sm:opacity-80 hover:opacity-100 transition-all duration-300">
+      <div className="pointer-events-auto hidden xl:block absolute top-[52%] left-6 2xl:left-20 opacity-30 hover:opacity-100 transition-all duration-300">
         <RotatingPolyhedron3D
           type="octahedron"
           size={135}
@@ -44,7 +44,7 @@ export function DesktopPolyhedronsBackdrop() {
       </div>
 
       {/* Mid-Right: True 3D Rotating Torus Knot (Parametric Topology) */}
-      <div className="pointer-events-auto hidden xl:block absolute top-48 right-6 2xl:right-20 opacity-60 sm:opacity-80 hover:opacity-100 transition-all duration-300">
+      <div className="pointer-events-auto hidden xl:block absolute top-[52%] right-6 2xl:right-20 opacity-30 hover:opacity-100 transition-all duration-300">
         <RotatingPolyhedron3D
           type="torusKnot"
           size={140}

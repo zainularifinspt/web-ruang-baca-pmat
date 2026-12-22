@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 320" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="gilt">
+      <stop stop-color="#ffdb96" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#efbb77" stop-opacity="0"/>
+    </linearGradient>
+    <g id="leaf">
+      <path d="M0 54C212 276 392 182 704 320H0Z" fill="url(#gilt)" opacity=".12"/>
+      <g stroke="url(#gilt)">
+        <path d="M0 54C212 276 392 182 704 320"/>
+        <path d="M0 65C212 281 392 186 694 320" opacity=".55"/>
+        <g opacity=".42" stroke-width=".8">
+          <path d="M0 92C212 285 392 188 672 320"/>
+          <path d="M0 118C212 289 392 190 650 320"/>
+          <path d="M0 142C212 293 392 192 628 320"/>
+          <path d="M0 165C212 297 392 194 606 320"/>
+          <path d="M0 186C212 301 392 196 584 320"/>
+          <path d="M0 206C212 305 392 198 562 320"/>
+          <path d="M0 225C212 309 392 200 540 320"/>
+          <path d="M0 243C212 313 392 202 518 320"/>
+        </g>
+      </g>
+    </g>
+  </defs>
+  <use href="#leaf"/>
+  <use href="#leaf" transform="translate(1600 0) scale(-1 1)"/>
+</svg>

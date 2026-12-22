@@ -33,17 +33,17 @@ export default async function CatalogPage() {
 
 function CatalogHero() {
   return (
-    <section className="relative w-full overflow-hidden pt-12 pb-28 sm:pt-16 sm:pb-36 lg:pb-44 text-center text-white">
+    <section className="relative w-full overflow-hidden pt-12 pb-28 sm:pt-16 sm:pb-36 text-center text-white">
       <PublicHeroBackdrop page="katalog" />
 
       <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6 space-y-3.5 flex flex-col items-center">
-        <div className="apple-glass-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs sm:text-sm font-bold text-white shadow-xs">
-          <LibraryBig className="size-3.5 text-amber-300" />
+        <div className="public-hero-label">
+          <LibraryBig className="size-3.5 text-amber-200" />
           <span>Koleksi Terpadu Ruang Baca PMat FKIP ULM</span>
         </div>
 
         <h1 className="text-2xl font-black tracking-tight sm:text-4xl lg:text-5xl leading-tight">
-          <span className="hero-title-gradient">
+          <span className="public-hero-title">
             Katalog Buku, E-Book Digital &amp; Repositori Skripsi
           </span>
         </h1>
@@ -55,16 +55,16 @@ function CatalogHero() {
 
         {/* Quick Highlights Centered */}
         <div className="flex flex-wrap items-center justify-center gap-2 pt-2 text-xs">
-          <span className="apple-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-semibold text-white/95 shadow-xs border border-white/20 bg-white/10 drop-shadow-xs">
-            <BookMarked className="size-3.5 text-amber-300" />
+          <span className="inline-flex items-center gap-1.5 px-2 py-1 text-white/95 font-medium">
+            <BookMarked className="size-3.5 text-amber-200" />
             <span>Buku Fisik &amp; Rak</span>
           </span>
-          <span className="apple-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-semibold text-white/95 shadow-xs border border-white/20 bg-white/10 drop-shadow-xs">
-            <FileText className="size-3.5 text-rose-300" />
+          <span className="inline-flex items-center gap-1.5 px-2 py-1 text-white/95 font-medium">
+            <FileText className="size-3.5 text-amber-200" />
             <span>E-Book &amp; PDF Drive</span>
           </span>
-          <span className="apple-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-semibold text-white/95 shadow-xs border border-white/20 bg-white/10 drop-shadow-xs">
-            <GraduationCap className="size-3.5 text-amber-300" />
+          <span className="inline-flex items-center gap-1.5 px-2 py-1 text-white/95 font-medium">
+            <GraduationCap className="size-3.5 text-amber-200" />
             <span>Skripsi Mahasiswa</span>
           </span>
         </div>

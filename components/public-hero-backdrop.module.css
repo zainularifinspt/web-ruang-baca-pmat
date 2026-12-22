@@ -1,41 +1,33 @@
 .backdrop {
   position: absolute;
   inset: 0;
-  overflow: hidden;
   pointer-events: none;
+  overflow: hidden;
   background:
-    radial-gradient(ellipse 46% 90% at 50% 15%, #bb102d, transparent),
-    radial-gradient(ellipse 40% 95% at 0 80%, var(--west), transparent),
-    radial-gradient(ellipse 36% 95% at 100% 35%, var(--east), transparent),
-    linear-gradient(153deg, #480821, #8f0829 48%, #620421 78%, #360723);
-  mask-image: linear-gradient(black calc(100% - 108px), #000d calc(100% - 70px), transparent);
+    radial-gradient(ellipse 52% 110% at 46% 18%, #a61c32, transparent),
+    radial-gradient(ellipse 42% 85% at 0 100%, #a24729, transparent),
+    radial-gradient(ellipse 36% 94% at 100% 85%, #561d3c, transparent),
+    linear-gradient(120deg, #4c101d, #7f1126 48%, #400d1c);
+  border-bottom: 3px solid #cfaa71;
 }
 
-.home {
-  --west: #fa482d;
-  --east: #8a39d1;
-  mask-image: linear-gradient(black calc(100% - 140px), #000d calc(100% - 90px), transparent);
-}
-
-.katalog {
-  --west: #ff832a;
-  --east: #d51977;
-}
-
-.scopus {
-  --west: #ba1391;
-  --east: #4640cb;
-}
-
-.presensi {
-  --west: #fc3c5e;
-  --east: #f95921;
-}
-
-.waves {
+/* Faint graph paper at the margins, clear behind the copy. */
+.backdrop::before {
+  content: "";
   position: absolute;
   inset: 0;
-  background: url('/hero-waves.svg') center / 100% 100% no-repeat;
+  background:
+    linear-gradient(#ffe3ae12 1px, transparent 1px),
+    linear-gradient(90deg, #ffe3ae12 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: linear-gradient(90deg, black, transparent 30% 70%, black);
+}
+
+.pages {
+  position: absolute;
+  inset: auto 0 0;
+  height: min(62%, 330px);
+  background: url("/hero-pages.svg") center bottom / 100% 100% no-repeat;
 }
 
 .figure {
@@ -44,25 +36,13 @@
   right: clamp(1%, 25vw - 300px, 9%);
   top: 36%;
   transform: translateY(-50%);
-  color: #fff4de;
-  opacity: 0.68;
-}
-
-.scopus .waves {
-  filter: hue-rotate(-38deg);
-}
-
-.presensi .waves {
-  transform: scaleX(-1);
+  color: #ffdc9d;
+  opacity: 0.45;
 }
 
 @media (max-width: 1280px) {
-  .waves {
-    background-size: 111% 100%;
-  }
-
   .figure {
-    top: 62%;
+    top: 60%;
     right: 1%;
     width: 11%;
   }
@@ -73,15 +53,8 @@
     display: none;
   }
 
-  .backdrop::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(transparent, #56021d66 30% 70%, transparent 89%);
-  }
-
-  .waves {
-    background-size: 120% 100%;
-    mask-image: linear-gradient(90deg, black, transparent 26% 74%, black);
+  .pages {
+    height: 145px;
+    background-size: 105% 100%;
   }
 }

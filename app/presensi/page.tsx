@@ -165,17 +165,17 @@ export default function AttendancePage() {
       <PublicNav />
 
       {/* Full-width Edge-to-Edge Hero Banner */}
-      <section className="relative w-full overflow-hidden pt-12 pb-28 sm:pt-16 sm:pb-36 lg:pb-44 text-center text-white">
+      <section className="relative w-full overflow-hidden pt-12 pb-28 sm:pt-16 sm:pb-36 text-center text-white">
         <PublicHeroBackdrop page="presensi" />
 
         <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <div className="space-y-3.5 max-w-3xl mx-auto flex flex-col items-center">
-            <div className="apple-glass-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs sm:text-sm font-bold text-white shadow-xs">
+            <div className="public-hero-label">
               <CalendarCheck className="size-3.5 text-amber-300" />
               <span>Buku Tamu &amp; Presensi Harian</span>
             </div>
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
-              <span className="hero-title-gradient">
+              <span className="public-hero-title">
                 Presensi Pengunjung Ruang Baca
               </span>
             </h1>
@@ -194,7 +194,7 @@ export default function AttendancePage() {
           <div className="mx-auto w-full max-w-5xl">
             <div className="overflow-hidden rounded-3xl border border-white/85 bg-white/80 backdrop-blur-xl shadow-xl shadow-red-950/8">
               <div>
-                <div className="border-b border-red-900/30 bg-gradient-to-r from-red-800 via-rose-800 to-red-950 px-6 py-6 text-white sm:px-8">
+                <div className="border-b border-red-900/30 bg-linear-to-r from-[#861b2c] to-[#551321] px-6 py-6 text-white sm:px-8">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-4">
                       <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white shadow-xs border border-white/20 backdrop-blur-md">
