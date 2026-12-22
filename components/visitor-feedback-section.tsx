@@ -1,32 +1,16 @@
 "use client";
 
+import { useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import {
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentType,
-  type FormEvent,
-  type RefObject,
-} from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import {
-  BookOpen,
-  BotMessageSquare,
   CheckCircle2,
   ChevronDown,
-  ChevronUp,
-  FileText,
-  Globe,
-  LayoutGrid,
-  LibraryBig,
   Loader2,
   Lock,
-  MessageSquareHeart,
-  Send,
+  MessageSquareQuote,
+  PencilLine,
   Star,
+  X,
 } from "lucide-react";
-import { toast } from "sonner";
 import type {
   PublicReviewItem,
   PublicReviewSummary,
@@ -42,297 +26,185 @@ import {
   REVIEW_RATING_LABELS,
 } from "@/lib/website-reviews";
 
-const CATEGORY_ICONS: Record<
-  ReviewCategory,
-  ComponentType<{ className?: string }>
-> = {
-  katalog: BookOpen,
-  flipbook: FileText,
-  chatbot: BotMessageSquare,
-  tampilan: LayoutGrid,
-  layanan: LibraryBig,
-};
+const RATINGS = [1, 2, 3, 4, 5] as const;
+type Rating = (typeof RATINGS)[number];
 
-const ROLE_STYLES: Record<VisitorStatus, string> = {
-  Mahasiswa: "bg-rose-50 text-rose-900 border-rose-200/80",
-  Dosen: "bg-slate-100 text-slate-800 border-slate-200/90",
-  Umum: "bg-amber-50 text-amber-900 border-amber-200/80",
-};
+const field =
+  "mt-2 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-500 hover:border-slate-400 sm:text-sm";
+const action =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-800 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-red-900 disabled:cursor-wait disabled:opacity-60";
 
-const SPARK_ANGLES_DEFAULT = [0, 60, 120, 180, 240, 300];
-const SPARK_ANGLES_FIVE = [0, 45, 90, 135, 180, 225, 270, 315];
+function Stars({ value }: { value: number }) {
+  return (
+    <span
+      className="inline-flex gap-0.5"
+      role="img"
+      aria-label={`${value.toLocaleString("id-ID")} dari 5 bintang`}
+    >
+      {RATINGS.map((n) => (
+        <Star
+          key={n}
+          aria-hidden="true"
+          className={cn(
+            "size-[1em] fill-current",
+            n <= Math.round(value) ? "text-amber-500" : "text-slate-200",
+          )}
+        />
+      ))}
+    </span>
+  );
+}
 
-function InteractiveStarRating({
-  baseId,
+function RatingSummary({ summary }: { summary: PublicReviewSummary }) {
+  const average = summary.averageRating.toLocaleString("id-ID", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  return (
+    <div className="flex items-center gap-6 sm:gap-10 lg:gap-7">
+      <div className="flex shrink-0 flex-col items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="text-5xl font-extrabold tracking-tight text-slate-900 tabular-nums"
+        >
+          {average}
+        </span>
+        <Stars value={summary.averageRating} />
+        <span className="text-xs text-slate-600">
+          {summary.totalCount.toLocaleString("id-ID")} penilaian
+        </span>
+      </div>
+      <ul
+        aria-label="Jumlah penilaian per bintang"
+        className="min-w-0 flex-1 space-y-1.5 text-xs font-medium tabular-nums text-slate-600"
+      >
+        {([5, 4, 3, 2, 1] as const).map((level) => {
+          const count = summary.distribution[level] ?? 0;
+          return (
+            <li key={level} className="flex items-center gap-2.5">
+              <span>
+                {level}
+                <span className="sr-only"> bintang, </span>
+              </span>
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                <span
+                  className="block h-full rounded-full bg-amber-400"
+                  style={{ width: `${(100 * count) / summary.totalCount}%` }}
+                />
+              </span>
+              <span className="min-w-[2ch] text-right">
+                {count}
+                <span className="sr-only"> penilaian</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function FeaturedReviewNote({ item }: { item: PublicReviewItem }) {
+  const initials = item.reviewerName
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+  return (
+    <article className="space-y-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        <Stars value={item.rating} />
+        <span className="text-xs font-medium text-slate-600">
+          {REVIEW_CATEGORY_SHORT_LABELS[item.category]}
+        </span>
+      </div>
+      <blockquote className="whitespace-pre-line text-[15px] leading-7 text-slate-800 [overflow-wrap:anywhere]">
+        “{item.comment}”
+      </blockquote>
+      <div className="flex items-center gap-2.5 text-xs text-slate-600">
+        <span
+          aria-hidden="true"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-rose-50 font-bold text-red-900"
+        >
+          {initials}
+        </span>
+        <div className="min-w-0">
+          <p className="font-bold text-slate-900 [overflow-wrap:anywhere]">
+            {item.reviewerName}
+          </p>
+          <p className="mt-0.5">
+            {item.visitorRole} ·{" "}
+            <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
+          </p>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function RatingInput({
   rating,
   onSelect,
   firstInputRef,
   error,
-  errorId,
 }: {
-  baseId: string;
-  rating: 0 | 1 | 2 | 3 | 4 | 5;
-  onSelect: (value: 1 | 2 | 3 | 4 | 5) => void;
+  rating: Rating | 0;
+  onSelect: (value: Rating) => void;
   firstInputRef: RefObject<HTMLInputElement | null>;
   error?: string;
-  errorId: string;
 }) {
-  const prefersReducedMotion = useReducedMotion();
-  const [hoverRating, setHoverRating] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
-  const [burstState, setBurstState] = useState<{
-    seq: number;
-    target: 0 | 1 | 2 | 3 | 4 | 5;
-  }>({ seq: 0, target: 0 });
-
-  const activeRating = (hoverRating || rating) as 0 | 1 | 2 | 3 | 4 | 5;
-  const pillLayoutId = `${baseId}-star-active-pill`;
-
-  function handleSelect(value: 1 | 2 | 3 | 4 | 5) {
-    onSelect(value);
-    setBurstState((prev) => ({ seq: prev.seq + 1, target: value }));
-  }
-
+  const [hover, setHover] = useState<Rating | 0>(0);
+  const active = hover || rating;
+  const errorId = useId();
   return (
-    <fieldset
-      aria-describedby={error ? errorId : undefined}
-      className="min-w-0 shrink-0 border-0 p-0"
-    >
-      <legend className="visually-hidden-control">
-        Penilaian Keseluruhan (wajib dipilih, 1 sampai 5 bintang)
+    <fieldset aria-describedby={error ? errorId : undefined}>
+      <legend className="font-semibold">
+        Penilaian Anda<span className="sr-only"> (wajib)</span>
       </legend>
-
-      <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:gap-3.5">
-        {/* Seamless stationary hit-target track: zero gap between buttons & zero width change */}
-        <div
-          className="relative inline-flex shrink-0 items-center rounded-2xl border border-slate-200/90 bg-slate-50/85 p-1.5 shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]"
-          onPointerLeave={(event) => {
-            if (event.pointerType !== "touch") setHoverRating(0);
-          }}
-        >
-          {([1, 2, 3, 4, 5] as const).map((value) => {
-            const starId = `${baseId}-star-${value}`;
-            const isLit = value <= activeRating;
-            const isSelected = rating === value;
-            const isActiveTarget = activeRating === value;
-            const isHoveredStar = hoverRating === value;
-            const isInBurstWave = burstState.seq > 0 && value <= rating;
-            const isBurstOrigin =
-              burstState.seq > 0 && burstState.target === value;
-            const sparkAngles =
-              value === 5 ? SPARK_ANGLES_FIVE : SPARK_ANGLES_DEFAULT;
-
-            return (
-              <div key={value} className="relative">
-                <input
-                  ref={value === 1 ? firstInputRef : undefined}
-                  type="radio"
-                  id={starId}
-                  name="rating"
-                  value={value}
-                  checked={isSelected}
-                  required
-                  onChange={() => handleSelect(value)}
-                  className="peer visually-hidden-control"
-                />
-
-                {/* Hitbox stays 100% geometrically stationary to eliminate hover jitter */}
-                <label
-                  htmlFor={starId}
-                  onPointerEnter={(event) => {
-                    if (event.pointerType !== "touch") setHoverRating(value);
-                  }}
-                  onClick={() => {
-                    // Re-clicking the already-selected star still gives tactile confirmation
-                    if (rating === value) {
-                      setBurstState((prev) => ({
-                        seq: prev.seq + 1,
-                        target: value,
-                      }));
-                    }
-                  }}
-                  className="relative flex size-11 cursor-pointer select-none items-center justify-center rounded-xl peer-focus-visible:ring-2 peer-focus-visible:ring-red-700 peer-focus-visible:ring-offset-1"
-                >
-                  {/* Smoothly gliding highlight tile behind hovered/selected star */}
-                  {isActiveTarget && (
-                    <motion.span
-                      layoutId={prefersReducedMotion ? undefined : pillLayoutId}
-                      aria-hidden="true"
-                      transition={
-                        prefersReducedMotion
-                          ? { duration: 0.1 }
-                          : {
-                              type: "spring",
-                              stiffness: 520,
-                              damping: 36,
-                              mass: 0.7,
-                            }
-                      }
-                      className={cn(
-                        "pointer-events-none absolute inset-0.5 rounded-xl border",
-                        isSelected && hoverRating === 0
-                          ? "border-amber-300/95 bg-amber-50/95 shadow-[0_2px_8px_rgba(217,119,6,0.12)]"
-                          : "border-amber-200/90 bg-white shadow-[0_2px_6px_rgba(15,23,42,0.06)]",
-                      )}
-                    />
-                  )}
-
-                  {/* Click celebration: expanding golden halo + geometric sparks (fires once per click) */}
-                  {!prefersReducedMotion && isBurstOrigin && (
-                    <span
-                      key={`burst-${burstState.seq}`}
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-visible"
-                    >
-                      <motion.span
-                        initial={{ scale: 0.45, opacity: 0.75 }}
-                        animate={{ scale: 1.55, opacity: 0 }}
-                        transition={{
-                          duration: 0.42,
-                          ease: [0.16, 1, 0.3, 1],
-                        }}
-                        className={cn(
-                          "absolute size-8 rounded-full border-2",
-                          value === 5
-                            ? "border-amber-400/90"
-                            : "border-amber-300/85",
-                        )}
-                      />
-                      {sparkAngles.map((angle, idx) => {
-                        const rad = (angle * Math.PI) / 180;
-                        const distance = value === 5 ? 25 : 21;
-                        const x = Math.cos(rad) * distance;
-                        const y = Math.sin(rad) * distance;
-                        const isCrimsonSpark = value === 5 && idx % 2 === 1;
-                        return (
-                          <motion.span
-                            key={angle}
-                            initial={{ x: 0, y: 0, scale: 0, opacity: 1 }}
-                            animate={{
-                              x,
-                              y,
-                              scale: [0, 1.15, 0],
-                              opacity: [1, 1, 0],
-                            }}
-                            transition={{
-                              duration: 0.44,
-                              ease: [0.16, 1, 0.3, 1],
-                            }}
-                            className={cn(
-                              "absolute rounded-full",
-                              isCrimsonSpark
-                                ? "size-1.5 bg-red-600"
-                                : "size-1.5 bg-amber-400",
-                            )}
-                          />
-                        );
-                      })}
-                    </span>
-                  )}
-
-                  {/* Inner animated star icon (moves inside stationary hitbox) */}
-                  <motion.span
-                    aria-hidden="true"
-                    animate={
-                      prefersReducedMotion
-                        ? { scale: 1, y: 0 }
-                        : isHoveredStar
-                          ? { scale: 1.14, y: -2 }
-                          : isLit
-                            ? { scale: 1.04, y: 0 }
-                            : { scale: 1, y: 0 }
-                    }
-                    whileTap={prefersReducedMotion ? undefined : { scale: 0.86 }}
-                    transition={
-                      prefersReducedMotion
-                        ? { duration: 0.1 }
-                        : {
-                            type: "spring",
-                            stiffness: 500,
-                            damping: 26,
-                          }
-                    }
-                    className="pointer-events-none relative z-10 inline-flex items-center justify-center"
-                  >
-                    <motion.span
-                      key={
-                        isInBurstWave
-                          ? `wave-${value}-${burstState.seq}`
-                          : `idle-${value}`
-                      }
-                      initial={
-                        !prefersReducedMotion && isInBurstWave
-                          ? { scale: 0.82, rotate: -14 }
-                          : false
-                      }
-                      animate={
-                        !prefersReducedMotion && isInBurstWave
-                          ? { scale: [0.82, 1.28, 0.96, 1], rotate: [-14, 10, -3, 0] }
-                          : { scale: 1, rotate: 0 }
-                      }
-                      transition={{
-                        duration: 0.38,
-                        delay: isInBurstWave ? (value - 1) * 0.036 : 0,
-                        ease: [0.16, 1, 0.3, 1],
-                      }}
-                      className="inline-flex items-center justify-center"
-                    >
-                      <Star
-                        className={cn(
-                          "size-6 transition-colors duration-150",
-                          isLit
-                            ? "fill-amber-400 text-amber-500 drop-shadow-[0_1px_3px_rgba(245,158,11,0.32)]"
-                            : "fill-slate-200/90 text-slate-400",
-                        )}
-                      />
-                    </motion.span>
-                  </motion.span>
-
-                  <span className="visually-hidden-control">
-                    {value} bintang: {REVIEW_RATING_LABELS[value]}
-                  </span>
-                </label>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Fixed-width status slot so changing label length NEVER shifts the star track */}
-        <div className="relative flex h-6 items-center overflow-hidden sm:w-[14.5rem]">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span
-              key={activeRating}
-              initial={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: 6 }
-              }
-              animate={{ opacity: 1, y: 0 }}
-              exit={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: -6 }
-              }
-              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+      <div className="-ml-2 flex w-fit" onPointerLeave={() => setHover(0)}>
+        {RATINGS.map((n) => (
+          <label
+            key={n}
+            className="flex size-11 cursor-pointer items-center justify-center rounded-lg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-red-800"
+            onPointerEnter={(e) => {
+              if (e.pointerType !== "touch") setHover(n);
+            }}
+          >
+            <input
+              type="radio"
+              name="rating"
+              className="sr-only"
+              ref={n === 1 ? firstInputRef : undefined}
+              value={n}
+              checked={rating === n}
+              required
+              onChange={() => {
+                setHover(0);
+                onSelect(n);
+              }}
+              aria-label={`${n} bintang, ${REVIEW_RATING_LABELS[n]}`}
+            />
+            <Star
+              aria-hidden="true"
+              strokeWidth={1.6}
               className={cn(
-                "whitespace-nowrap text-xs font-bold tabular-nums",
-                activeRating !== 0 ? "text-amber-900" : "text-slate-500",
+                "size-7 motion-safe:transition-[color,transform,fill] motion-safe:active:scale-90",
+                n <= active
+                  ? "fill-amber-400 text-amber-500"
+                  : "text-slate-500",
               )}
-            >
-              {activeRating !== 0
-                ? `${activeRating} dari 5: ${REVIEW_RATING_LABELS[activeRating]}`
-                : "Pilih 1 sampai 5 bintang *"}
-            </motion.span>
-          </AnimatePresence>
-        </div>
+            />
+          </label>
+        ))}
       </div>
-
-      {error && (
-        <p
-          id={errorId}
-          role="alert"
-          className="mt-2 text-xs font-semibold text-red-700 lg:text-right"
-        >
+      {error ? (
+        <p className="text-xs text-red-800" id={errorId} role="alert">
           {error}
+        </p>
+      ) : (
+        <p className="text-xs text-slate-600">
+          {active ? REVIEW_RATING_LABELS[active] : "Pilih 1 sampai 5 bintang"}
         </p>
       )}
     </fieldset>
@@ -348,8 +220,10 @@ export function VisitorFeedbackSection({
   const [summary, setSummary] = useState<PublicReviewSummary>(initialSummary);
   const [showAllFeatured, setShowAllFeatured] = useState(false);
 
+  const [formOpen, setFormOpen] = useState(false);
+
   // Form state
-  const [rating, setRating] = useState<1 | 2 | 3 | 4 | 5 | 0>(0);
+  const [rating, setRating] = useState<Rating | 0>(0);
   const [feedbackType, setFeedbackType] =
     useState<ReviewFeedbackType>("ulasan");
   const [category, setCategory] = useState<ReviewCategory>("tampilan");
@@ -360,25 +234,17 @@ export function VisitorFeedbackSection({
   const [honeypot, setHoneypot] = useState("");
 
   // Validation & submission state
-  const [touchedComment, setTouchedComment] = useState(false);
-  const [errors, setErrors] = useState<{ rating?: string; comment?: string }>(
-    {},
-  );
+  const [errors, setErrors] = useState<{
+    rating?: string;
+    comment?: string;
+    submit?: string;
+  }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedState, setSubmittedState] = useState<{
-    message: string;
-    isPublic: boolean;
-  } | null>(null);
+  const [successMessage, setSuccessMessage] = useState("");
 
   const starFirstInputRef = useRef<HTMLInputElement>(null);
   const commentRef = useRef<HTMLTextAreaElement>(null);
   const successHeadingRef = useRef<HTMLHeadingElement>(null);
-
-  const visibleReviews = useMemo(() => {
-    return showAllFeatured
-      ? summary.featuredReviews
-      : summary.featuredReviews.slice(0, 3);
-  }, [showAllFeatured, summary.featuredReviews]);
 
   function validateCommentText(value: string): string | undefined {
     const trimmed = value.trim();
@@ -404,7 +270,6 @@ export function VisitorFeedbackSection({
 
     if (nextErrors.rating || nextErrors.comment) {
       setErrors(nextErrors);
-      setTouchedComment(true);
       if (nextErrors.rating) {
         starFirstInputRef.current?.focus();
       } else if (nextErrors.comment) {
@@ -435,7 +300,6 @@ export function VisitorFeedbackSection({
       const data = (await response.json()) as {
         error?: string;
         message?: string;
-        isPublic?: boolean;
         summary?: PublicReviewSummary;
       };
 
@@ -450,13 +314,9 @@ export function VisitorFeedbackSection({
         setSummary(data.summary);
       }
 
-      setSubmittedState({
-        message:
-          data.message ||
-          "Terima kasih! Penilaian dan masukan Anda telah diterima.",
-        isPublic: Boolean(data.isPublic),
-      });
-      toast.success("Terima kasih atas penilaian dan masukan Anda!");
+      setSuccessMessage(
+        data.message || "Terima kasih! Masukan Anda telah diterima.",
+      );
 
       requestAnimationFrame(() => {
         successHeadingRef.current?.focus();
@@ -466,8 +326,7 @@ export function VisitorFeedbackSection({
         err instanceof Error
           ? err.message
           : "Terjadi kendala jaringan saat mengirim masukan.";
-      toast.error(msg);
-      setErrors({ comment: msg });
+      setErrors({ submit: msg });
     } finally {
       setIsSubmitting(false);
     }
@@ -477,701 +336,359 @@ export function VisitorFeedbackSection({
     setRating(0);
     setComment("");
     setPrivateOnly(false);
-    setTouchedComment(false);
     setErrors({});
-    setSubmittedState(null);
+    setSuccessMessage("");
+    requestAnimationFrame(() => starFirstInputRef.current?.focus());
   }
 
-  const formattedAverage =
-    summary.totalCount > 0
-      ? summary.averageRating.toLocaleString("id-ID", {
-          minimumFractionDigits: 1,
-          maximumFractionDigits: 1,
-        })
-      : "0,0";
+  const [firstReview, ...otherReviews] = summary.featuredReviews;
+  const isSuggestion = feedbackType === "saran";
 
-  const formTitleId = `${baseId}-form-title`;
-  const nameInputId = `${baseId}-name`;
-  const nameHintId = `${baseId}-name-hint`;
-  const commentInputId = `${baseId}-comment`;
-  const commentHintId = `${baseId}-comment-hint`;
-  const commentErrorId = `${baseId}-comment-error`;
-  const ratingErrorId = `${baseId}-rating-error`;
-  const privateCheckboxId = `${baseId}-private`;
-  const honeypotId = `${baseId}-website`;
+  function toggleForm() {
+    if (formOpen) {
+      setFormOpen(false);
+    } else {
+      setFormOpen(true);
+      if (successMessage) return resetForAnotherEntry();
+      requestAnimationFrame(() =>
+        starFirstInputRef.current?.focus({ preventScroll: true }),
+      );
+    }
+  }
 
   return (
     <section
       id="ulasan"
+      aria-labelledby={baseId}
       className="feedback-showcase relative z-10 mx-auto max-w-6xl scroll-mt-24 px-4 pb-24 pt-8 sm:px-6"
     >
-      {/* Focused Editorial Heading Stack (no eyebrow, no floating right badge) */}
-      <div className="mb-8 max-w-2xl">
-        <h2 className="text-2xl font-black tracking-[-0.03em] text-slate-900 sm:text-3xl text-balance">
-          Penilaian &amp; Masukan Pengunjung
-        </h2>
-        <p className="mt-3 text-sm leading-relaxed text-slate-600">
-          Bagikan kesan membaca atau usulan perbaikan untuk Ruang Baca Pendidikan
-          Matematika. Seluruh masukan tercatat langsung di dashboard pengelola
-          tanpa perlu login.
-        </p>
-      </div>
-
-      {/* Unified Architectural Glass Surface */}
-      <div className="feedback-glass-surface overflow-hidden">
-        {/* BAND 1: Airy, Balanced Score & Star Summary */}
-        <div className="grid gap-8 border-b border-slate-200/80 p-6 sm:p-8 lg:grid-cols-12 lg:items-center lg:gap-10 lg:px-10">
-          {/* Left: Maroon Score Jewel + Clear Typographic Summary */}
-          <div className="flex items-center gap-4 sm:gap-5 lg:col-span-6">
-            <div className="feedback-score-medallion flex size-22 shrink-0 flex-col items-center justify-center rounded-2xl text-white sm:size-28">
-              <span className="text-3xl font-black tracking-[-0.04em] tabular-nums sm:text-4xl">
-                {formattedAverage}
-              </span>
-              <span className="mt-1 text-xs font-semibold text-rose-100">
-                dari 5,0
-              </span>
-            </div>
-
-            <div className="min-w-0 space-y-1.5 sm:space-y-2">
-              <div
-                className="flex items-center gap-1.5"
-                aria-label={
-                  summary.totalCount > 0
-                    ? `Rata-rata ${formattedAverage} dari 5 bintang`
-                    : "Belum ada penilaian bintang"
-                }
-              >
-                {[1, 2, 3, 4, 5].map((star) => {
-                  const filled =
-                    summary.totalCount > 0 &&
-                    star <= Math.round(summary.averageRating);
-                  return (
-                    <Star
-                      key={star}
-                      aria-hidden="true"
-                      className={cn(
-                        "size-5 transition-colors",
-                        filled
-                          ? "fill-amber-400 text-amber-500"
-                          : "fill-slate-200 text-slate-300",
-                      )}
-                    />
-                  );
-                })}
-              </div>
-
-              <p className="text-sm font-extrabold text-slate-900">
-                {summary.totalCount > 0
-                  ? `${summary.totalCount.toLocaleString("id-ID")} Penilaian Pengunjung`
-                  : "Belum Ada Penilaian Masuk"}
-              </p>
-
-              <p className="max-w-md text-xs leading-relaxed text-slate-600">
-                Ulasan terpilih ditampilkan sebagai referensi bersama, sedangkan
-                saran teknis diteruskan secara privat ke pengelola.
-              </p>
-            </div>
-          </div>
-
-          {/* Right: Clean, Breathable 5-Star Distribution */}
-          <div
-            className="grid grid-cols-5 gap-2 sm:gap-3 lg:col-span-6"
-            aria-label="Ringkasan jumlah tiap bintang"
-          >
-            {([5, 4, 3, 2, 1] as const).map((starLevel) => {
-              const count = summary.distribution[starLevel] ?? 0;
-              const isDominant = summary.totalCount > 0 && count > 0;
-              return (
-                <div
-                  key={starLevel}
-                  className={cn(
-                    "flex flex-col items-center justify-center rounded-2xl border px-1.5 py-2.5 text-center transition-colors sm:px-2 sm:py-3.5",
-                    isDominant
-                      ? "border-rose-200/80 bg-rose-50/45"
-                      : "border-slate-200/75 bg-slate-50/65",
-                  )}
-                >
-                  <span className="inline-flex items-center gap-0.5 sm:gap-1 text-xs font-bold text-slate-700 tabular-nums">
-                    <span>{starLevel}</span>
-                    <Star
-                      className="size-3.5 fill-amber-400 text-amber-500"
-                      aria-hidden="true"
-                    />
-                  </span>
-                  <strong className="mt-1 text-base font-extrabold text-slate-900 tabular-nums sm:mt-1.5 sm:text-lg">
-                    {count.toLocaleString("id-ID")}
-                  </strong>
-                  <span className="mt-0.5 hidden text-xs text-slate-500 sm:inline">
-                    ulasan
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* BAND 2: Spacious, Uncluttered Interactive Form */}
-        <div className="p-6 sm:p-8 lg:p-10">
-          {submittedState ? (
-            <div
-              role="status"
-              aria-live="polite"
-              className="mx-auto max-w-xl py-8 text-center"
+      <div className="feedback-glass-surface px-5 sm:px-8 lg:px-10">
+        <header className="flex flex-col gap-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:py-8">
+          <div>
+            <h2
+              id={baseId}
+              className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl"
             >
-              <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-emerald-200/80 bg-emerald-50 text-emerald-700">
-                <CheckCircle2 className="size-7" aria-hidden="true" />
-              </div>
+              Ulasan pengunjung
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Bagikan kesan atau saran tanpa login.
+            </p>
+          </div>
+          <button
+            type="button"
+            className={cn(
+              action,
+              "shrink-0",
+              formOpen && "bg-slate-100 text-slate-800 hover:bg-slate-200",
+            )}
+            aria-expanded={formOpen}
+            aria-controls={`${baseId}-form`}
+            disabled={isSubmitting}
+            onClick={toggleForm}
+          >
+            {formOpen ? (
+              <X size={17} aria-hidden="true" />
+            ) : (
+              <PencilLine size={17} aria-hidden="true" />
+            )}
+            {formOpen ? "Tutup" : "Beri masukan"}
+          </button>
+        </header>
+
+        <div
+          id={`${baseId}-form`}
+          hidden={!formOpen}
+          className="border-t border-slate-200 py-6 sm:py-8"
+        >
+          {successMessage ? (
+            <div role="status" className="flex flex-wrap items-center gap-4">
+              <CheckCircle2
+                className="size-7 text-emerald-700"
+                aria-hidden="true"
+              />
               <h3
                 ref={successHeadingRef}
                 tabIndex={-1}
-                className="mt-5 text-xl font-black tracking-tight text-slate-900 outline-none"
+                className="min-w-[12rem] flex-1 text-sm font-semibold leading-6 text-slate-800"
               >
-                Masukan Anda Telah Tercatat
+                {successMessage}
               </h3>
-              <p className="mx-auto mt-2.5 max-w-[50ch] text-sm leading-relaxed text-slate-600">
-                {submittedState.message}
-              </p>
-
-              <div className="mx-auto mt-6 inline-flex items-center gap-2 rounded-xl border border-slate-200/90 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700">
-                {submittedState.isPublic ? (
-                  <>
-                    <Globe
-                      className="size-4 text-emerald-700"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      Ditampilkan pada Ulasan Terpilih &amp; Dashboard Admin
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Lock
-                      className="size-4 text-red-700"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      Tersimpan privat untuk evaluasi di Dashboard Admin
-                    </span>
-                  </>
-                )}
-              </div>
-
-              <div className="mt-7">
-                <button
-                  type="button"
-                  onClick={resetForAnotherEntry}
-                  className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 transition-colors hover:border-red-300 hover:text-red-800 active:scale-[0.98]"
-                >
-                  Kirim masukan lainnya
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={resetForAnotherEntry}
+                className="min-h-11 text-sm font-bold text-red-800 hover:underline"
+              >
+                Tulis lagi
+              </button>
             </div>
           ) : (
             <form
               action="/api/reviews"
               method="POST"
-              aria-labelledby={formTitleId}
+              aria-label="Beri masukan"
               noValidate
               onSubmit={handleSubmit}
-              className="flex flex-col gap-8"
             >
-              {/* Honeypot field hidden from human & assistive tech users */}
-              <div className="visually-hidden-control" aria-hidden="true">
-                <label htmlFor={honeypotId}>Jangan isi kolom ini</label>
-                <input
-                  id={honeypotId}
-                  type="text"
-                  name="website"
-                  value={honeypot}
-                  onChange={(e) => setHoneypot(e.target.value)}
-                  tabIndex={-1}
-                  autoComplete="off"
-                />
-              </div>
-
-              {/* Row 1: Form Header + Spacious Star Picker */}
-              <div className="flex flex-col gap-5 border-b border-slate-200/75 pb-7 lg:flex-row lg:items-center lg:justify-between">
-                <div className="space-y-1.5">
-                  <h3
-                    id={formTitleId}
-                    className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl"
-                  >
-                    Tulis Penilaian &amp; Saran Perbaikan
-                  </h3>
-                  <p className="text-xs leading-relaxed text-slate-600">
-                    Pilih rating bintang dan bagian web yang ingin Anda nilai
-                    atau beri masukan.
-                  </p>
-                </div>
-
-                <InteractiveStarRating
-                  baseId={baseId}
-                  rating={rating}
-                  firstInputRef={starFirstInputRef}
-                  error={errors.rating}
-                  errorId={ratingErrorId}
-                  onSelect={(value) => {
-                    setRating(value);
-                    if (errors.rating) {
-                      setErrors((prev) => ({
-                        ...prev,
-                        rating: undefined,
-                      }));
-                    }
-                  }}
-                />
-              </div>
-
-              {/* Row 2: 5 Equal Topic Tiles with Generous Breathing Room */}
-              <fieldset className="min-w-0 border-0 p-0">
-                <legend className="block pb-3 text-xs font-bold text-slate-800">
-                  Bagian Web yang Dinilai atau Disarankan
-                </legend>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                  {REVIEW_CATEGORIES.map((cat, idx) => {
-                    const catId = `${baseId}-cat-${cat.value}`;
-                    const checked = category === cat.value;
-                    const Icon = CATEGORY_ICONS[cat.value];
-                    const isLastOdd = idx === REVIEW_CATEGORIES.length - 1;
-                    return (
-                      <div
-                        key={cat.value}
-                        className={cn(
-                          "relative",
-                          isLastOdd && "col-span-2 sm:col-span-1",
-                        )}
-                      >
-                        <input
-                          type="radio"
-                          id={catId}
-                          name="category"
-                          value={cat.value}
-                          checked={checked}
-                          onChange={() => setCategory(cat.value)}
-                          className="visually-hidden-control"
-                        />
-                        <label
-                          htmlFor={catId}
-                          className={cn(
-                            "flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-3 text-center text-xs font-bold transition-all active:scale-[0.98] sm:gap-2.5 sm:px-4",
-                            checked
-                              ? "border-red-700 bg-rose-50/80 text-red-900 shadow-2xs"
-                              : "border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50/60",
-                          )}
-                        >
-                          <Icon
-                            className={cn(
-                              "size-4 shrink-0",
-                              checked ? "text-red-700" : "text-slate-400",
-                            )}
-                            aria-hidden="true"
-                          />
-                          <span className="whitespace-nowrap">
-                            {cat.shortLabel}
-                          </span>
-                        </label>
-                      </div>
-                    );
-                  })}
-                </div>
-              </fieldset>
-
-              {/* Row 3: Symmetrical 2-Column Body with Calm Segmented Tracks & Generous Gaps */}
-              <div className="grid gap-7 lg:grid-cols-12 lg:items-stretch lg:gap-10">
-                {/* Left 5 Cols: Calm Segmented Controls + Optional Name */}
-                <div className="flex flex-col justify-between gap-6 lg:col-span-5">
-                  <fieldset className="min-w-0 border-0 p-0">
-                    <legend className="block pb-2.5 text-xs font-bold text-slate-800">
-                      Jenis Masukan
-                    </legend>
-                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/85 p-1.5">
-                      {(
-                        [
-                          ["ulasan", "Ulasan Web"],
-                          ["saran", "Saran Perbaikan"],
-                        ] as const
-                      ).map(([val, label]) => {
-                        const radioId = `${baseId}-type-${val}`;
-                        const checked = feedbackType === val;
-                        return (
-                          <div key={val} className="relative">
-                            <input
-                              type="radio"
-                              id={radioId}
-                              name="feedbackType"
-                              value={val}
-                              checked={checked}
-                              onChange={() => setFeedbackType(val)}
-                              className="visually-hidden-control"
-                            />
-                            <label
-                              htmlFor={radioId}
-                              className={cn(
-                                "flex min-h-10 cursor-pointer items-center justify-center rounded-lg px-3 py-2 text-center text-xs font-bold transition-all",
-                                checked
-                                  ? "bg-white text-red-800 shadow-xs ring-1 ring-slate-200/90"
-                                  : "text-slate-600 hover:text-slate-900",
-                              )}
-                            >
-                              {label}
-                            </label>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
-
-                  <fieldset className="min-w-0 border-0 p-0">
-                    <legend className="block pb-2.5 text-xs font-bold text-slate-800">
-                      Status Pengunjung
-                    </legend>
-                    <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/85 p-1.5">
-                      {ALLOWED_VISITOR_ROLES.map((roleOpt) => {
-                        const roleId = `${baseId}-role-${roleOpt}`;
-                        const checked = visitorRole === roleOpt;
-                        return (
-                          <div key={roleOpt} className="relative">
-                            <input
-                              type="radio"
-                              id={roleId}
-                              name="visitorRole"
-                              value={roleOpt}
-                              checked={checked}
-                              onChange={() => setVisitorRole(roleOpt)}
-                              className="visually-hidden-control"
-                            />
-                            <label
-                              htmlFor={roleId}
-                              className={cn(
-                                "flex min-h-10 cursor-pointer items-center justify-center rounded-lg px-2.5 py-2 text-xs font-bold transition-all",
-                                checked
-                                  ? "bg-white text-red-800 shadow-xs ring-1 ring-slate-200/90"
-                                  : "text-slate-600 hover:text-slate-900",
-                              )}
-                            >
-                              {roleOpt}
-                            </label>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
-
-                  <div>
-                    <div className="mb-2.5 flex items-baseline justify-between gap-3">
-                      <label
-                        htmlFor={nameInputId}
-                        className="text-xs font-bold text-slate-800"
-                      >
-                        Nama Anda{" "}
-                        <span className="font-normal text-slate-500">
-                          (Opsional)
-                        </span>
-                      </label>
-                      <span id={nameHintId} className="text-xs text-slate-500">
-                        Kosongkan untuk Anonim
-                      </span>
-                    </div>
+              <fieldset
+                disabled={isSubmitting}
+                className="grid min-w-0 gap-6 text-sm text-slate-800 lg:grid-cols-[minmax(15rem,1fr)_2fr] lg:gap-12"
+              >
+                <div className="sr-only" aria-hidden="true">
+                  <label>
+                    Jangan isi kolom ini
                     <input
-                      id={nameInputId}
-                      name="reviewerName"
                       type="text"
-                      autoComplete="name"
-                      maxLength={60}
-                      enterKeyHint="next"
-                      value={reviewerName}
-                      onChange={(e) => setReviewerName(e.target.value)}
-                      aria-describedby={nameHintId}
-                      placeholder="Contoh: Rizky Pratama"
-                      className="block min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 sm:text-sm"
+                      name="website"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                      tabIndex={-1}
+                      autoComplete="off"
                     />
-                  </div>
+                  </label>
                 </div>
-
-                {/* Right 7 Cols: Spacious Textarea + Clean Unboxed Footer Action */}
-                <div className="flex flex-col justify-between gap-5 lg:col-span-7">
-                  <div className="flex flex-1 flex-col">
-                    <div className="mb-2.5 flex items-baseline justify-between gap-3">
+                <div className="space-y-5">
+                  <RatingInput
+                    rating={rating}
+                    firstInputRef={starFirstInputRef}
+                    error={errors.rating}
+                    onSelect={(value) => {
+                      setRating(value);
+                      setErrors((prev) => ({ ...prev, rating: undefined }));
+                    }}
+                  />
+                  <fieldset>
+                    <legend className="font-semibold">Jenis masukan</legend>
+                    <div className="mt-1 flex flex-wrap gap-x-5">
+                      {(["ulasan", "saran"] as const).map((value) => (
+                        <label
+                          key={value}
+                          className="flex min-h-10 cursor-pointer items-center gap-2"
+                        >
+                          <input
+                            type="radio"
+                            className="size-4"
+                            name="feedbackType"
+                            value={value}
+                            checked={feedbackType === value}
+                            onChange={() => setFeedbackType(value)}
+                          />
+                          {value === "ulasan" ? "Ulasan" : "Saran"}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <label className="block font-semibold">
+                    Bagian yang dinilai
+                    <select
+                      name="category"
+                      className={field}
+                      value={category}
+                      onChange={(e) =>
+                        setCategory(e.target.value as ReviewCategory)
+                      }
+                    >
+                      {REVIEW_CATEGORIES.map((item) => (
+                        <option key={item.value} value={item.value}>
+                          {item.shortLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <div className="min-w-0 space-y-5">
+                  <div>
+                    <div className="flex items-baseline justify-between gap-3">
                       <label
-                        htmlFor={commentInputId}
-                        className="text-xs font-bold text-slate-800"
+                        className="font-semibold"
+                        htmlFor={`${baseId}-comment`}
                       >
-                        {feedbackType === "saran"
-                          ? "Detail Saran atau Perbaikan Web"
-                          : "Komentar, Kesan, & Masukan Anda"}{" "}
-                        <span className="text-red-700" aria-hidden="true">
-                          *
-                        </span>
+                        {isSuggestion ? "Saran Anda" : "Ulasan Anda"}
                       </label>
-                      <span
-                        id={commentHintId}
-                        className="text-xs font-medium text-slate-500 tabular-nums"
-                      >
-                        {comment.length} / 800
+                      <span className="text-xs text-slate-600 tabular-nums">
+                        {comment.length}/800
                       </span>
                     </div>
-
                     <textarea
                       ref={commentRef}
-                      id={commentInputId}
+                      id={`${baseId}-comment`}
+                      className={cn(
+                        field,
+                        "resize-y leading-relaxed",
+                        errors.comment && "border-red-700",
+                      )}
                       name="comment"
-                      rows={5}
+                      rows={4}
                       required
                       minLength={10}
                       maxLength={800}
+                      placeholder={
+                        isSuggestion
+                          ? "Apa yang bisa kami perbaiki?"
+                          : "Bagaimana pengalaman Anda di Ruang Baca?"
+                      }
                       value={comment}
                       onChange={(e) => {
-                        const val = e.target.value;
-                        setComment(val);
-                        if (errors.comment && !validateCommentText(val)) {
+                        const value = e.target.value;
+                        setComment(value);
+                        if (errors.comment && !validateCommentText(value))
                           setErrors((prev) => ({
                             ...prev,
                             comment: undefined,
                           }));
-                        }
                       }}
                       onBlur={() => {
-                        if (comment.length > 0 || touchedComment) {
-                          setTouchedComment(true);
+                        if (comment.length)
                           setErrors((prev) => ({
                             ...prev,
                             comment: validateCommentText(comment),
                           }));
-                        }
                       }}
-                      aria-invalid={errors.comment ? "true" : undefined}
-                      aria-describedby={
-                        errors.comment
-                          ? `${commentHintId} ${commentErrorId}`
-                          : commentHintId
-                      }
-                      placeholder={
-                        feedbackType === "saran"
-                          ? "Ceritakan bagian mana yang perlu diperbaiki, kendala yang ditemui, atau fitur yang diharapkan (minimal 10 karakter)..."
-                          : "Bagikan pengalaman Anda menggunakan katalog koleksi, pembaca flipbook, atau asisten AI Tama (minimal 10 karakter)..."
-                      }
-                      className={cn(
-                        "block min-h-[156px] w-full flex-1 resize-y rounded-xl border bg-white px-4 py-3.5 text-base leading-relaxed text-slate-900 placeholder:text-slate-400 transition-colors sm:text-sm",
-                        errors.comment
-                          ? "border-red-600 bg-red-50/25"
-                          : "border-slate-300 hover:border-slate-400",
-                      )}
+                      aria-invalid={!!errors.comment}
+                      aria-describedby={`${baseId}-comment-hint`}
                     />
-
-                    {errors.comment && (
-                      <p
-                        id={commentErrorId}
-                        role="alert"
-                        className="mt-2 text-xs font-semibold text-red-700"
-                      >
-                        {errors.comment}
-                      </p>
-                    )}
+                    <p
+                      id={`${baseId}-comment-hint`}
+                      className={cn(
+                        "mt-1.5 text-xs",
+                        errors.comment ? "text-red-800" : "text-slate-600",
+                      )}
+                      aria-live="polite"
+                    >
+                      {errors.comment || "Minimal 10 karakter"}
+                    </p>
                   </div>
-
-                  {/* Clean Unboxed Privacy Note + Single High-Contrast Primary CTA */}
-                  <div className="flex flex-col gap-4 pt-1 sm:flex-row sm:items-center sm:justify-between">
-                    {feedbackType === "saran" ? (
-                      <p className="inline-flex items-center gap-2 text-xs leading-relaxed text-slate-600">
-                        <Lock
-                          className="size-4 shrink-0 text-red-700"
-                          aria-hidden="true"
-                        />
-                        <span>
-                          Saran perbaikan otomatis dikirim secara privat ke
-                          Dashboard Admin.
-                        </span>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="font-semibold">
+                      Status pengunjung
+                      <select
+                        className={field}
+                        name="visitorRole"
+                        value={visitorRole}
+                        onChange={(e) =>
+                          setVisitorRole(e.target.value as VisitorStatus)
+                        }
+                      >
+                        {ALLOWED_VISITOR_ROLES.map((role) => (
+                          <option key={role}>{role}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="font-semibold">
+                      Nama{" "}
+                      <span className="font-normal text-slate-600">
+                        (opsional)
+                      </span>
+                      <input
+                        type="text"
+                        className={field}
+                        name="reviewerName"
+                        autoComplete="name"
+                        placeholder="Kosongkan untuk anonim"
+                        maxLength={60}
+                        value={reviewerName}
+                        onChange={(e) => setReviewerName(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    {isSuggestion ? (
+                      <p className="flex items-center gap-2 text-slate-600">
+                        <Lock size={16} aria-hidden="true" />
+                        Saran hanya dilihat pengelola.
                       </p>
                     ) : (
-                      <div className="flex items-center gap-2.5">
+                      <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
                         <input
-                          id={privateCheckboxId}
-                          name="privateOnly"
                           type="checkbox"
+                          name="privateOnly"
+                          className="size-4 shrink-0"
                           checked={privateOnly}
                           onChange={(e) => setPrivateOnly(e.target.checked)}
-                          className="size-4 shrink-0 cursor-pointer rounded border-slate-400"
                         />
-                        <label
-                          htmlFor={privateCheckboxId}
-                          className="cursor-pointer text-xs leading-relaxed text-slate-600"
-                        >
-                          Sembunyikan komentar dari beranda (khusus Admin)
-                        </label>
-                      </div>
+                        Kirim hanya ke pengelola
+                      </label>
                     )}
-
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="apple-btn-gradient inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl px-7 py-3 text-sm font-extrabold text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2
-                            className="size-4 animate-spin"
-                            aria-hidden="true"
-                          />
-                          <span>Mengirim…</span>
-                        </>
-                      ) : (
-                        <>
-                          <Send className="size-4" aria-hidden="true" />
-                          <span>Kirim Masukan</span>
-                        </>
+                    <button type="submit" className={cn(action, "shrink-0")}>
+                      {isSubmitting && (
+                        <Loader2
+                          className="size-4 motion-safe:animate-spin"
+                          aria-hidden="true"
+                        />
                       )}
+                      {isSubmitting
+                        ? "Mengirim…"
+                        : isSuggestion
+                          ? "Kirim saran"
+                          : "Kirim ulasan"}
                     </button>
                   </div>
+                  {errors.submit && (
+                    <p role="alert" className="text-sm text-red-800">
+                      {errors.submit}
+                    </p>
+                  )}
                 </div>
-              </div>
+              </fieldset>
             </form>
           )}
         </div>
 
-        {/* BAND 3: Curated Public Reviews Strip */}
-        <div className="border-t border-slate-200/80 bg-slate-50/55 px-6 py-6 sm:px-8 lg:px-10">
-          {visibleReviews.length > 0 ? (
-            <div>
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <h3 className="text-sm font-extrabold tracking-tight text-slate-900">
-                    Ulasan Terpilih Pengunjung
-                  </h3>
-                  <span className="rounded-full border border-slate-200/80 bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600 tabular-nums">
-                    {summary.featuredReviews.length} ditampilkan
-                  </span>
-                </div>
-
-                {summary.featuredReviews.length > 3 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllFeatured((prev) => !prev)}
-                    className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-rose-300 hover:text-red-800"
-                  >
-                    {showAllFeatured ? (
-                      <>
-                        <span>Ringkas daftar</span>
-                        <ChevronUp className="size-3.5" aria-hidden="true" />
-                      </>
-                    ) : (
-                      <>
-                        <span>
-                          Lihat {summary.featuredReviews.length - 3} lainnya
-                        </span>
-                        <ChevronDown className="size-3.5" aria-hidden="true" />
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
-
-              <div
-                className={cn(
-                  "grid items-stretch gap-5",
-                  visibleReviews.length === 1
-                    ? "grid-cols-1"
-                    : visibleReviews.length === 2
-                      ? "grid-cols-1 md:grid-cols-2"
-                      : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3",
-                )}
-              >
-                {visibleReviews.map((item) => (
-                  <FeaturedReviewNote key={item.id} item={item} />
-                ))}
-              </div>
+        {summary.totalCount > 0 && (
+          <div className="grid border-t border-slate-200 lg:grid-cols-[2fr_3fr]">
+            <div className="py-6 sm:py-8 lg:pr-10 lg:self-start lg:sticky lg:top-24 lg:pt-11">
+              <RatingSummary summary={summary} />
             </div>
-          ) : (
-            <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-              <div className="flex items-center gap-3.5">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-rose-200/70 bg-white text-red-700 shadow-2xs">
-                  <MessageSquareHeart className="size-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="text-xs font-extrabold text-slate-900">
-                    Jadilah pengunjung pertama yang berbagi ulasan publik
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                    Ulasan terpilih dari sivitas akademika dan tamu akan tampil
-                    sejajar pada bagian ini.
-                  </p>
+            <div className="min-w-0 border-t border-slate-200 py-6 sm:py-8 lg:my-8 lg:border-l lg:border-t-0 lg:py-0 lg:pl-10">
+              {firstReview ? (
+                <div aria-label="Ulasan terpilih" role="region">
+                  <FeaturedReviewNote item={firstReview} />
+                  {otherReviews.length > 0 && (
+                    <>
+                      <div hidden={!showAllFeatured} id={`${baseId}-more`}>
+                        {otherReviews.map((item) => (
+                          <div
+                            className="mt-6 border-t border-slate-100 pt-6"
+                            key={item.id}
+                          >
+                            <FeaturedReviewNote item={item} />
+                          </div>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowAllFeatured((prev) => !prev)}
+                        aria-expanded={showAllFeatured}
+                        aria-controls={`${baseId}-more`}
+                        className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-red-800 hover:underline"
+                      >
+                        {showAllFeatured
+                          ? "Tampilkan lebih sedikit"
+                          : `Lihat ${otherReviews.length} ulasan lainnya`}
+                        <ChevronDown
+                          className={cn(
+                            "size-4",
+                            showAllFeatured && "rotate-180",
+                          )}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </>
+                  )}
                 </div>
-              </div>
+              ) : (
+                <div className="flex h-full items-center gap-3 text-sm text-slate-600">
+                  <MessageSquareQuote
+                    className="size-6 shrink-0 text-red-800"
+                    aria-hidden="true"
+                  />
+                  Belum ada ulasan publik. Anda bisa menulis ulasan pertama.
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </section>
-  );
-}
-
-function FeaturedReviewNote({ item }: { item: PublicReviewItem }) {
-  const CategoryIcon = CATEGORY_ICONS[item.category] ?? LayoutGrid;
-  const initials = item.reviewerName
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-
-  return (
-    <article className="flex h-full flex-col justify-between rounded-2xl border border-slate-200/85 bg-white p-5 shadow-2xs transition-colors hover:border-rose-200">
-      <div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-rose-200/70 bg-rose-50 text-xs font-extrabold text-red-900"
-            >
-              {initials || "PA"}
-            </span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="truncate text-xs font-extrabold text-slate-900">
-                  {item.reviewerName}
-                </p>
-                <span
-                  className={cn(
-                    "rounded-md border px-1.5 py-0.5 text-xs font-bold",
-                    ROLE_STYLES[item.visitorRole] ?? ROLE_STYLES.Umum,
-                  )}
-                >
-                  {item.visitorRole}
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-slate-500">
-                {formatDate(item.createdAt)}
-              </p>
-            </div>
-          </div>
-
-          <div
-            className="flex shrink-0 items-center gap-0.5"
-            aria-label={`Penilaian ${item.rating} dari 5 bintang`}
-          >
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Star
-                key={n}
-                aria-hidden="true"
-                className={cn(
-                  "size-3.5",
-                  n <= item.rating
-                    ? "fill-amber-400 text-amber-500"
-                    : "fill-slate-200 text-slate-300",
-                )}
-              />
-            ))}
-          </div>
-        </div>
-
-        <p className="mt-3.5 line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-slate-700">
-          {item.comment}
-        </p>
-      </div>
-
-      <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 text-xs font-semibold text-slate-500">
-        <CategoryIcon className="size-3.5 text-red-700" aria-hidden="true" />
-        <span>{REVIEW_CATEGORY_SHORT_LABELS[item.category]}</span>
-      </div>
-    </article>
   );
 }

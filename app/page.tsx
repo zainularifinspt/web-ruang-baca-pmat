@@ -277,12 +277,8 @@ async function FeedbackShowcaseSection() {
 
 function FeedbackSectionSkeleton() {
   return (
-    <section className="relative mx-auto max-w-6xl px-4 pb-20 pt-6 sm:px-6 z-10">
-      <div className="mb-6 space-y-2">
-        <div className="h-8 w-72 animate-pulse rounded-xl bg-slate-200/70" />
-        <div className="h-4 w-96 max-w-full animate-pulse rounded-lg bg-slate-100/80" />
-      </div>
-      <div className="feedback-glass-surface h-[34rem] animate-pulse p-6" />
+    <section aria-hidden="true" className="relative z-10 mx-auto max-w-6xl px-4 pb-24 pt-8 sm:px-6">
+      <div className="feedback-glass-surface h-64 motion-safe:animate-pulse sm:h-72" />
     </section>
   );
 }

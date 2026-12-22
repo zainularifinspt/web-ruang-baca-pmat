@@ -1213,49 +1213,18 @@ html {
   color: #ffffff;
 }
 
-.feedback-showcase :is(input, textarea) {
+.feedback-showcase :is(input, textarea, select) {
   caret-color: #b91c1c;
-  accent-color: #b91c1c;
+  accent-color: #991b1b;
 }
 
-.feedback-showcase :is(a, button, input[type="text"], input[type="checkbox"], textarea):focus-visible {
-  outline: 3px solid #b91c1c;
+.feedback-showcase :is(button, input:not(.sr-only), select, textarea):focus-visible {
+  outline: 2px solid #991b1b;
   outline-offset: 3px;
-}
-
-.visually-hidden-control {
-  position: absolute;
-  clip-path: inset(50%);
-  overflow: hidden;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  white-space: nowrap;
-}
-
-.visually-hidden-control:focus-visible + label {
-  outline: 3px solid #b91c1c;
-  outline-offset: 3px;
-}
-
-.feedback-score-medallion {
-  background: linear-gradient(148deg, #b91c1c 0%, #57162e 100%);
-  box-shadow:
-    0 18px 36px -18px #57162e,
-    inset 0 1px 0 #ffffff;
 }
 
 .feedback-glass-surface {
-  background: #ffffffc9;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: #fff;
   border: 1px solid #e2e8f0;
   border-radius: 1.5rem;
-  box-shadow:
-    0 20px 40px -15px rgba(15, 23, 42, 0.05),
-    0 0 0 1px rgba(226, 232, 240, 0.4),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.95);
 }
-
