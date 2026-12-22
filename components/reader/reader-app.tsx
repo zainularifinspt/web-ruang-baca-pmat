@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { FlipStage, type FlipHandle } from "./flip-stage";
 import { ChatPanel } from "./chat-panel";
+import { SHOW_TAMA_CHAT } from "./chat-visibility";
 import type {
   ReaderManifest,
   ReaderKind,
@@ -499,7 +500,7 @@ export function ReaderApp({
                 <Search size={17} />
                 <span>Cari isi</span>
               </button>
-              {kind === "thesis" && (
+              {SHOW_TAMA_CHAT && kind === "thesis" && (
                 <button
                   className={`reader-ask-button ${tab === "chat" ? "is-active" : ""}`}
                   aria-expanded={tab === "chat"}

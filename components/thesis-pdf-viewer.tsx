@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 
 import { Eye, RotateCw, X, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChatLauncher } from "@/components/reader/chat-launcher";
+import { SHOW_TAMA_CHAT } from "@/components/reader/chat-visibility";
 import {
   Dialog,
   DialogClose,
@@ -86,7 +87,7 @@ export function ThesisPdfViewer({ thesisId, initialPage, pdfUrl, pdfR2, studentN
               title={readerTitle}
               studentName={studentName}
             />
-            {open && readerContainer && (
+            {SHOW_TAMA_CHAT && open && readerContainer && (
               <ChatLauncher thesisId={thesisId} portalContainer={readerContainer} />
             )}
           </DialogContent>

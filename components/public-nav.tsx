@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { ChatLauncher } from "@/components/reader/chat-launcher";
+import { SHOW_TAMA_CHAT } from "@/components/reader/chat-visibility";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -123,7 +124,7 @@ export function PublicNav({
         <MobileNav isHomeHero={isHomeHero} />
       </div>
     </header>
-    <ChatLauncher scope={chatScope} />
+    {SHOW_TAMA_CHAT && <ChatLauncher scope={chatScope} />}
     </>
   );
 }
