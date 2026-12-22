@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ClipboardList,
   FileText,
+  Files,
   Menu,
   MessageSquareHeart,
   ShieldCheck,
@@ -74,7 +75,7 @@ const navItems: Array<{
   {
     href: "/dashboard/dokumen",
     label: "Dokumen Digital",
-    icon: BookOpen,
+    icon: Files,
     group: "manajemen",
     roles: ["admin"],
   },
@@ -154,14 +155,14 @@ function DashboardShell({ children }: { children: ReactNode }) {
                   <Menu />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="admin-mobile-sidebar left-3 top-3 h-[calc(100dvh-1.5rem)] max-w-72 translate-x-0 translate-y-0 p-0">
+              <DialogContent className="admin-mobile-sidebar left-0 top-0 h-dvh max-h-dvh max-w-72 translate-x-0 translate-y-0 p-0">
                 <DialogTitle className="sr-only">Menu Ruang Baca</DialogTitle>
                 <SidebarContent onNavigate={() => setOpen(false)} />
               </DialogContent>
             </Dialog>
-            <span className="hidden text-sm text-slate-500 sm:inline">
+            <Link href="/dashboard" className="hidden text-sm text-slate-600 hover:underline sm:inline">
               Ruang Baca
-            </span>
+            </Link>
             <ChevronRight className="hidden size-3.5 text-slate-400 sm:block" />
             <span className="truncate text-sm font-bold text-slate-800">
               {pageTitles[pathname] ?? "Dasbor"}
@@ -199,7 +200,7 @@ function DashboardShell({ children }: { children: ReactNode }) {
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const { role, roleLabel, userDisplayName } = useRole();
+  const { role } = useRole();
   const visibleItems = navItems.filter((item) => item.roles.includes(role));
   return (
     <div className="admin-sidebar-content">
@@ -215,14 +216,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </span>
         <span>
           <span className="block text-base font-extrabold tracking-tight">
-            Ruang Baca<span className="text-rose-300">.</span>
+            Ruang Baca
           </span>
           <span className="mt-0.5 block text-[11px] text-rose-100/75">
             Pendidikan Matematika
           </span>
         </span>
       </Link>
-      <nav aria-label="Navigasi dashboard" className="mt-9 space-y-7">
+      <nav aria-label="Navigasi dashboard" className="mt-8 space-y-6">
         {(
           [
             ["utama", "Ruang kerja"],
@@ -233,10 +234,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           if (!items.length) return null;
           return (
             <div key={group}>
-              <p className="mb-3 px-3 text-[11px] font-semibold text-rose-100/65">
+              <p className="mb-2 px-3 text-xs font-medium text-rose-100/75">
                 {label}
               </p>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 {items.map(({ href, label, icon: Icon }) => {
                   const active =
                     pathname === href ||
@@ -251,7 +252,6 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                     >
                       <Icon className="size-[18px]" />
                       <span>{label}</span>
-                      {active && <ChevronRight className="ml-auto size-3.5" />}
                     </Link>
                   );
                 })}
@@ -262,28 +262,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
       <div className="admin-sidebar-bottom">
         <Link href="/" onClick={onNavigate} className="admin-public-link">
-          <BookOpen className="size-4" />
-          <span>Lihat Website</span>
-          <ArrowUpRight className="ml-auto size-4" />
+          <ArrowUpRight className="size-4" />
+          <span>Lihat situs</span>
         </Link>
-        <Link
-          href="/dashboard/profil"
-          onClick={onNavigate}
-          className="flex items-center gap-3 py-4"
-        >
-          <span className="admin-avatar">
-            <UserRound className="size-4" />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-xs font-bold">
-              {userDisplayName}
-            </span>
-            <span className="mt-0.5 block text-[11px] text-rose-100/70">
-              {roleLabel}
-            </span>
-          </span>
-        </Link>
-        <LogoutButton className="admin-logout h-10 w-full justify-start rounded-xl" />
+        <LogoutButton className="admin-logout h-10 w-full justify-start" />
       </div>
     </div>
   );

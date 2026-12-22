@@ -179,7 +179,7 @@ The reader inherits the same family. Its title bar is compact (16px, 800; 13px o
 
 ## Layout
 
-The desktop admin shell has a floating sidebar inset 16px, 244px wide, and a transparent account header. At 1280px the workspace reserves 276px on the left. At 1600px the sidebar grows to 258px and the offset to 290px. Main content is centered, capped at 1480px, with 28px horizontal padding, increasing to 36px at 1600px.
+The desktop admin shell uses a full-height 238px sidebar at 1280px and above. The white account header and content share 32px horizontal padding. Main content is centered and capped at 1480px.
 
 Below 1280px, navigation uses a labelled modal drawer with the same identity. Below 768px, workspace padding becomes 16px, panels tighten, and the compact heading retains visible cube geometry. Shared spacing follows an observed 4px-based utility rhythm, with bespoke panel padding where required. Tables own their horizontal overflow. Recent collection titles allow two lines on mobile and one from 640px.
 
@@ -222,12 +222,15 @@ The admin status chip uses a muted cool background, a compact rounded shape, and
 Reusable data sections use frosted white panels without an exterior stroke in the admin. Headings and body are divided with a pale internal line. Desktop header padding is 21px 22px 17px; body padding is 17px 22px 22px. Mobile padding tightens to 19px 18px 14px and 14px 18px 18px respectively. Metric cards use a white-to-category gradient and an inset icon tile. Empty, loading, and unavailable states stay inside the same panel instead of presenting invented values.
 
 ### Inputs / Fields
-Shared fields use a pale background, input stroke, 40px height, 12px horizontal padding, and an admin control radius. Disabled fields retain the shared reduced-opacity state. Admin interactive elements receive a 3px violet focus outline, offset 3px; shared controls may additionally retain their crimson focus ring. Input and textarea carets use a maroon accent.
+Shared fields use a pale background, input stroke, 40px height, 12px horizontal padding, and an admin control radius. Disabled fields retain the shared reduced-opacity state. Admin interactive elements receive a 2px maroon focus outline with a 3px offset. Sidebar focus outlines use white. Shared controls may additionally retain their crimson focus ring. Input and textarea carets use a maroon accent.
 
 ### Navigation
-The floating sidebar uses a maroon-to-plum gradient, pale text, 12px semibold labels, and 13px rounded links. Hover adds a translucent white wash; the active page gains a brighter glass fill, inset highlight, colored icon, and trailing chevron. Active links expose aria-current. Role-aware navigation and action visibility remain functional concerns, not decorative variants.
+The solid maroon sidebar uses pale 13px labels and 8px rounded links. The active page uses an ivory fill with dark maroon text and aria-current. Navigation and actions respect each role’s permissions.
 
-The compact account header is transparent. Mobile navigation uses a labelled dialog and closes after navigation. A focus-revealed skip link reaches the main content.
+The account link lives in the header. Mobile navigation uses a labelled dialog and closes after navigation. A focus-revealed skip link reaches the main content.
+
+### User and catalog management
+Pengguna and Katalog koleksi pair a plain page title with a right-aligned toolbar. Each list places search and filters directly above its table within a single white surface. Compact icon buttons have accessible names. Below 768px, rows stack identity, details and actions without requiring horizontal scrolling.
 
 ### Mathematical Glass Geometry
 Static cubes connect the internal heading to public mathematical forms. Desktop heading hover changes their 3D rotation over 0.7s with `cubic-bezier(.16,1,.3,1)`. Mobile retains smaller geometry without that hover rotation; reduced motion removes admin transitions and animations. The cubes are not a general data-container treatment.

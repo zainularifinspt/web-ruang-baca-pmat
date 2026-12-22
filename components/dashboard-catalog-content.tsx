@@ -1,9 +1,33 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { RefreshCw } from "lucide-react";
+import {
+  useState,
+  useTransition,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react";
+import {
+  RefreshCw,
+  ArrowDownUp,
+  Plus,
+  GraduationCap,
+  BookOpen,
+  Eye,
+  ChevronDown,
+  SlidersHorizontal,
+  type LucideIcon,
+} from "lucide-react";
 import { toast } from "sonner";
-import { CatalogBrowser } from "@/components/catalog-browser";
+import { BookCover } from "@/components/book-cover";
+import { CollectionDetailContent } from "@/components/collection-detail";
+import {
+  ListFooter,
+  ListSearch,
+  ListSelect,
+  ManagementHeader,
+} from "@/components/management-list";
+import { useCatalogBrowser } from "@/components/catalog-browser";
 import {
   AddBookDialog,
   AddThesisDialog,
@@ -27,6 +51,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import type { Book, Thesis } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -40,72 +65,422 @@ export function DashboardCatalogContent({
 }) {
   const { role } = useRole();
   const canEdit = role === "admin" || role === "petugas";
-  const canDelete = role === "admin";
+  const catalog = useCatalogBrowser({ books, theses });
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const {
+    collectionType,
+    query,
+    sort,
+    yearFilter,
+    subjectFilter,
+    locationAdvisorFilter,
+    safePage,
+    pageSize,
+    filteredItems,
+  } = catalog;
+  const filterCount = [yearFilter, subjectFilter, locationAdvisorFilter].filter(
+    (value) => value !== "all",
+  ).length;
+  const tabs = [
+    ["all", "Semua", books.length + theses.length],
+    ["books", "Buku", books.length],
+    ["theses", "Skripsi", theses.length],
+  ] as const;
+
+  function clearFilters() {
+    catalog.setSubjectFilter("all");
+    catalog.setYearFilter("all");
+    catalog.setLocationAdvisorFilter("all");
+    catalog.setPage(1);
+  }
 
   return (
-    <CatalogBrowser
-      books={books}
-      theses={theses}
-      initialTab="all"
-      initialVerificationStatus="all"
-      showAllTab
-      toolbar={<DashboardCatalogActions />}
-      itemActions={(item) =>
-        canEdit || canDelete ? (
+    <div className="space-y-6">
+      <DashboardCatalogActions />
+      <section className="management-list" aria-label="Daftar koleksi">
+        <div role="group" aria-label="Jenis koleksi" className="catalog-types">
+          {tabs.map(([key, label, count]) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={collectionType === key}
+              onClick={() => {
+                if (key === collectionType) return;
+                catalog.setCollectionType(key);
+                clearFilters();
+              }}
+            >
+              {label}
+              {key === "books" && (
+                <span className="hidden sm:inline"> &amp; e-book</span>
+              )}
+              <span className="ml-1.5 text-xs font-medium tabular-nums">
+                {count}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="list-tools">
+          <ListSearch
+            placeholder="Cari judul, penulis, atau topik"
+            value={query}
+            onChange={catalog.setQuery}
+          />
+          <ListSelect<typeof sort>
+            label="Urutkan koleksi"
+            value={sort}
+            onChange={(value) => {
+              catalog.setSort(value);
+              catalog.setPage(1);
+            }}
+          >
+            <option value="newest">Terbaru</option>
+            <option value="oldest">Terlama</option>
+            <option value="title">Judul A–Z</option>
+          </ListSelect>
+          <button
+            type="button"
+            className="filter-toggle"
+            aria-expanded={filtersOpen}
+            aria-controls="catalog-filters"
+            onClick={() => setFiltersOpen(!filtersOpen)}
+          >
+            <SlidersHorizontal className="size-4" />
+            Filter{filterCount ? ` (${filterCount})` : ""}
+          </button>
+        </div>
+        <div id="catalog-filters" hidden={!filtersOpen}>
+          <div className="grid gap-3 px-3.5 pb-4 sm:flex sm:px-5 sm:[&>label]:flex-1">
+            {collectionType !== "theses" && (
+              <ListSelect
+                label="Kategori atau topik"
+                value={subjectFilter}
+                onChange={(v) => {
+                  catalog.setSubjectFilter(v);
+                  catalog.setPage(1);
+                }}
+              >
+                <option value="all">
+                  {collectionType === "books"
+                    ? "Semua mata kuliah"
+                    : "Semua kategori dan topik"}
+                </option>
+                {catalog.subjectOptions.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </ListSelect>
+            )}
+            {collectionType !== "books" && (
+              <ListSelect
+                label="Tahun"
+                value={yearFilter}
+                onChange={(v) => {
+                  catalog.setYearFilter(v);
+                  catalog.setPage(1);
+                }}
+              >
+                <option value="all">Semua tahun</option>
+                {catalog.yearOptions.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </ListSelect>
+            )}
+            {collectionType === "theses" && (
+              <ListSelect
+                label="Pembimbing"
+                value={locationAdvisorFilter}
+                onChange={(v) => {
+                  catalog.setLocationAdvisorFilter(v);
+                  catalog.setPage(1);
+                }}
+              >
+                <option value="all">Semua pembimbing</option>
+                {catalog.locationAdvisorOptions.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </ListSelect>
+            )}
+            <button
+              type="button"
+              className="h-10 px-2 text-sm font-semibold text-[#741e40] hover:underline disabled:opacity-50"
+              disabled={!filterCount}
+              onClick={clearFilters}
+            >
+              Hapus filter
+            </button>
+          </div>
+        </div>
+        <div aria-busy={catalog.isLoading}>
+          {catalog.paginatedItems.length ? (
+            <table className="catalog-table" aria-label="Koleksi">
+              <thead>
+                <tr>
+                  <th scope="col">Judul dan penulis</th>
+                  <th scope="col" className="w-[13%]">
+                    Jenis
+                  </th>
+                  <th scope="col" className="w-[10%]">
+                    Tahun
+                  </th>
+                  <th scope="col" className="w-[23%]">
+                    Keterangan
+                  </th>
+                  <th
+                    scope="col"
+                    className={cn("text-right", canEdit ? "w-40" : "w-20")}
+                  >
+                    Aksi
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {catalog.paginatedItems.map((item) => (
+                  <CatalogEntry
+                    key={item.type + item.id}
+                    item={item}
+                    canEdit={canEdit}
+                    canDelete={role === "admin"}
+                  />
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p
+              role="status"
+              className="border-t p-8 text-center text-slate-600"
+            >
+              {catalog.isLoading
+                ? "Mencari…"
+                : "Koleksi tidak ditemukan. Coba ubah pencarian atau filter."}
+            </p>
+          )}
+        </div>
+        <ListFooter
+          count={filteredItems.length}
+          page={safePage}
+          pageSize={pageSize}
+          onPage={catalog.setPage}
+          onSize={(size) => {
+            catalog.setPageSize(size);
+            catalog.setPage(1);
+          }}
+        />
+      </section>
+    </div>
+  );
+}
+
+function CatalogEntry({
+  item,
+  canEdit,
+  canDelete,
+}: {
+  item: Book | Thesis;
+  canEdit: boolean;
+  canDelete: boolean;
+}) {
+  const book = item.type === "book";
+  const digital = book && (item.isEbook || !!item.pdfUrl);
+  const Icon = book ? BookOpen : GraduationCap;
+  return (
+    <tr>
+      <td>
+        <div className="flex items-center gap-3">
+          {item.coverUrl ? (
+            <BookCover
+              title={item.title}
+              coverUrl={item.coverUrl}
+              size="sm"
+              className="collection-thumb h-12 w-9 rounded-sm shadow-none"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className={cn(
+                "collection-thumb grid h-12 w-9 shrink-0 place-items-center rounded-sm",
+                book
+                  ? "bg-[#f6ebef] text-[#802346]"
+                  : "bg-[#eaf0f5] text-[#465d78]",
+              )}
+            >
+              <Icon className="size-5" />
+            </span>
+          )}
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold leading-5">{item.title}</h2>
+            <p className="mt-1 text-xs text-slate-600">
+              {book ? item.author : item.studentName}
+            </p>
+          </div>
+        </div>
+      </td>
+      <td>{digital ? "E-book" : book ? "Buku" : "Skripsi"}</td>
+      <td>{item.year || "—"}</td>
+      <td className="text-xs text-slate-600">
+        {book ? (
           <>
-            {canEdit ? <EditCollectionDialog item={item} /> : null}
-            {canDelete ? <DeleteCollectionDialog item={item} /> : null}
+            <p>{item.category || "—"}</p>
+            {!digital && (
+              <p className="mt-1">
+                {item.rackLocation && `${item.rackLocation} · `}
+                {item.available}/{item.stock} tersedia
+              </p>
+            )}
           </>
-        ) : null
+        ) : (
+          <>
+            <p className="font-semibold">Pembimbing</p>
+            {[item.supervisor1, item.supervisor2].filter(Boolean).join(" & ") ||
+              "—"}
+          </>
+        )}
+      </td>
+      <td>
+        <div className="row-actions">
+          <Dialog>
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                className="grid place-items-center"
+                title={digital ? "Baca e-book" : "Lihat detail"}
+                aria-label={`Lihat detail ${item.title}`}
+              >
+                <Eye />
+              </button>
+            </DialogTrigger>
+            <CollectionDetailContent item={item} />
+          </Dialog>
+          {canEdit && <EditCollectionDialog item={item} />}
+          {canDelete && <DeleteCollectionDialog item={item} />}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+function ActionGroup({
+  label,
+  icon: Icon,
+  primary,
+  children,
+}: {
+  label: string;
+  icon: LucideIcon;
+  primary?: boolean;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function dismiss(event: PointerEvent | FocusEvent) {
+      const details = ref.current;
+      if (
+        details?.open &&
+        event.target instanceof Node &&
+        !details.contains(event.target) &&
+        !document.querySelector('[role="dialog"]')
+      ) {
+        details.open = false;
       }
-    />
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, []);
+  return (
+    <details
+      ref={ref}
+      name="catalog-actions"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && e.currentTarget.contains(e.target as Node)) {
+          e.currentTarget.open = false;
+          e.currentTarget.querySelector("summary")?.focus();
+        }
+      }}
+    >
+      <summary className={primary ? "primary-action" : undefined}>
+        <Icon className="size-4" />
+        {label}
+        <ChevronDown className="size-3.5" />
+      </summary>
+      <div className="management-options">{children}</div>
+    </details>
   );
 }
 
 export function DashboardCatalogActions() {
   const { role, canAccess } = useRole();
   const canExport = canAccess(role, "export_data");
-  const canAddBook = role === "admin" || role === "petugas";
-  const canAddThesis = role === "admin" || role === "petugas";
-  const canImport = role === "admin" || role === "petugas";
-  const canSyncThesis = role === "admin";
-
+  const canEdit = role === "admin" || role === "petugas";
   return (
-    <section className="admin-catalog-toolbar p-4 sm:p-5">
-      <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-
-          <h2 className="mt-1 text-xl font-semibold text-slate-950 sm:text-2xl">
-            Kelola data buku dan skripsi
-          </h2>
-        </div>
-      </div>
-      <div className="grid gap-3 xl:grid-cols-2">
-        <div className="rounded-2xl border border-red-100 bg-red-50/40 p-3">
-          <p className="mb-2 text-xs font-semibold uppercase text-red-700">Buku</p>
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            {canExport ? <ExportButton type="book" label="Ekspor buku" /> : null}
-            {canImport ? <CatalogImportDialog importType="book" triggerLabel="Import buku" /> : null}
-            {canAddBook ? <AddBookDialog /> : null}
-          </div>
-        </div>
-        <div className="rounded-2xl border border-amber-100 bg-amber-50/40 p-3">
-          <p className="mb-2 text-xs font-semibold uppercase text-amber-700">Skripsi</p>
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            {canExport ? <ExportButton type="thesis" label="Ekspor skripsi" /> : null}
-            {canImport ? <CatalogImportDialog importType="thesis" triggerLabel="Import skripsi" /> : null}
-            {canAddThesis ? <AddThesisDialog /> : null}
-            {canSyncThesis ? <SyncGoogleSheetButton /> : null}
-            {canSyncThesis ? <UpdateThesisPdfLinksButton /> : null}
-          </div>
-        </div>
-      </div>
-      {!canExport && !canImport && !canAddBook && !canAddThesis ? (
-        <p className="mt-3 text-sm text-slate-500">
-          Akun ini tidak memiliki akses untuk mengubah atau mengekspor katalog.
-        </p>
-      ) : null}
-    </section>
+    <ManagementHeader
+      title="Katalog koleksi"
+      description={
+        canEdit
+          ? "Kelola buku, e-book, dan skripsi Ruang Baca."
+          : "Telusuri buku, e-book, dan skripsi Ruang Baca."
+      }
+    >
+      {role === "admin" && (
+        <ActionGroup label="Sinkronisasi" icon={RefreshCw}>
+          <SyncGoogleSheetButton />
+          <UpdateThesisPdfLinksButton />
+        </ActionGroup>
+      )}
+      {(canEdit || canExport) && (
+        <ActionGroup
+          label={
+            canEdit && canExport
+              ? "Impor & ekspor"
+              : canEdit
+                ? "Impor"
+                : "Ekspor"
+          }
+          icon={ArrowDownUp}
+        >
+          {canEdit && (
+            <>
+              <CatalogImportDialog
+                importType="book"
+                triggerLabel="Impor buku"
+              />
+              <CatalogImportDialog
+                importType="thesis"
+                triggerLabel="Impor skripsi"
+              />
+            </>
+          )}
+          {canExport && (
+            <>
+              <ExportButton type="book" label="Ekspor buku" />
+              <ExportButton type="thesis" label="Ekspor skripsi" />
+            </>
+          )}
+        </ActionGroup>
+      )}
+      {canEdit && (
+        <ActionGroup label="Tambah koleksi" primary icon={Plus}>
+          <AddBookDialog
+            trigger={
+              <Button>
+                <BookOpen />
+                Tambah buku
+              </Button>
+            }
+          />
+          <AddThesisDialog
+            trigger={
+              <Button>
+                <GraduationCap />
+                Tambah skripsi
+              </Button>
+            }
+          />
+        </ActionGroup>
+      )}
+    </ManagementHeader>
   );
 }
 
@@ -136,12 +511,12 @@ function UpdateThesisPdfLinksButton() {
       type="button"
       variant="outline"
       size="sm"
-      className="rounded-xl border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 hover:text-emerald-950"
+
       onClick={handleUpdate}
       disabled={isPending}
     >
-      <RefreshCw className={cn("mr-2 size-4", isPending && "animate-spin")} />
-      {isPending ? "Memperbarui..." : "Update Link PDF (R2 / Drive)"}
+      <RefreshCw className={cn("size-4", isPending && "animate-spin")} />
+      {isPending ? "Memperbarui..." : "Perbarui tautan PDF (R2 / Drive)"}
     </Button>
   );
 }
@@ -149,7 +524,9 @@ function UpdateThesisPdfLinksButton() {
 function SyncGoogleSheetButton() {
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
-  const [candidates, setCandidates] = useState<GoogleSheetThesisCandidate[]>([]);
+  const [candidates, setCandidates] = useState<GoogleSheetThesisCandidate[]>(
+    [],
+  );
 
   const handlePreview = () => {
     startTransition(async () => {
@@ -177,7 +554,9 @@ function SyncGoogleSheetButton() {
 
   const handleConfirm = () => {
     startTransition(async () => {
-      const result = await syncThesisFromGoogleSheets(candidates.map((candidate) => candidate.key));
+      const result = await syncThesisFromGoogleSheets(
+        candidates.map((candidate) => candidate.key),
+      );
       if (!result.ok) {
         toast.error("Sinkronisasi Gagal", {
           description: result.message,
@@ -199,12 +578,12 @@ function SyncGoogleSheetButton() {
         type="button"
         variant="outline"
         size="sm"
-        className="rounded-xl border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 hover:text-amber-950"
+
         onClick={handlePreview}
         disabled={isPending}
       >
-        <RefreshCw className={cn("mr-2 size-4", isPending && "animate-spin")} />
-        {isPending ? "Mengecek data..." : "Ambil Data Skripsi"}
+        <RefreshCw className={cn("size-4", isPending && "animate-spin")} />
+        {isPending ? "Mengecek data..." : "Ambil data skripsi"}
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -212,19 +591,24 @@ function SyncGoogleSheetButton() {
           <DialogHeader>
             <DialogTitle>Konfirmasi data skripsi baru</DialogTitle>
             <DialogDescription>
-              {candidates.length} data baru terdeteksi dari Google Sheet berdasarkan nama dan NIM.
-              Konfirmasi untuk memasukkannya ke katalog.
+              {candidates.length} data baru terdeteksi dari Google Sheet
+              berdasarkan nama dan NIM. Konfirmasi untuk memasukkannya ke
+              katalog.
             </DialogDescription>
           </DialogHeader>
 
           <div className="max-h-80 space-y-2 overflow-auto rounded-2xl border border-amber-100 bg-amber-50/40 p-2">
             {candidates.map((candidate) => (
-              <div key={candidate.key} className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70">
+              <div
+                key={candidate.key}
+                className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70"
+              >
                 <p className="line-clamp-2 text-sm font-semibold text-slate-950">
                   {candidate.title}
                 </p>
                 <p className="mt-1 text-xs text-slate-600">
-                  {candidate.studentName} · NIM {candidate.studentNim} · {candidate.year}
+                  {candidate.studentName} · NIM {candidate.studentNim} ·{" "}
+                  {candidate.year}
                 </p>
                 <p className="mt-1 line-clamp-1 text-xs text-slate-500">
                   Pembimbing: {candidate.supervisor1}; {candidate.supervisor2}
@@ -235,12 +619,24 @@ function SyncGoogleSheetButton() {
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <DialogClose asChild>
-              <Button type="button" variant="outline" className="rounded-xl" disabled={isPending}>
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-xl"
+                disabled={isPending}
+              >
                 Batal
               </Button>
             </DialogClose>
-            <Button type="button" className="rounded-xl" disabled={isPending} onClick={handleConfirm}>
-              {isPending ? "Memasukkan..." : `Masukkan ${candidates.length} data`}
+            <Button
+              type="button"
+              className="rounded-xl"
+              disabled={isPending}
+              onClick={handleConfirm}
+            >
+              {isPending
+                ? "Memasukkan..."
+                : `Masukkan ${candidates.length} data`}
             </Button>
           </div>
         </DialogContent>

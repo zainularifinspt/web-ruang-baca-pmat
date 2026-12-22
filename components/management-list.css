@@ -1,0 +1,330 @@
+.management-header,
+.management-actions,
+.list-tools,
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.management-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.management-actions {
+  flex-wrap: wrap;
+}
+.management-actions button,
+.management-actions summary,
+.management-list :is(input, select),
+.management-list footer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  background: white;
+  border: 1px solid #dad9e0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #443f4c;
+  box-shadow: none;
+}
+.management-actions button,
+.management-actions summary {
+  padding-inline: 14px;
+  cursor: pointer;
+}
+.management-actions :is(button, summary):hover,
+.management-list footer button:enabled:hover {
+  background: #f5f3f5;
+  translate: none;
+}
+.management-actions .primary-action {
+  background: #741e40;
+  color: white;
+  border-color: #741e40;
+}
+.management-actions .primary-action:hover {
+  background: #57162e;
+}
+.management-actions details {
+  position: relative;
+}
+.management-actions summary::-webkit-details-marker {
+  display: none;
+}
+.management-actions summary:focus-visible {
+  outline: 2px solid #9b3153;
+  outline-offset: 3px;
+}
+.management-actions details:first-child .management-options {
+  left: 0;
+  right: auto;
+}
+.management-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  padding: 6px;
+  width: max-content;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #e4e2e7;
+  box-shadow: 0 10px 24px -8px #321c3833;
+}
+.management-options button {
+  width: 100%;
+  justify-content: flex-start;
+  border: 0;
+}
+.management-list {
+  background: white;
+  border-radius: 14px;
+  border: 1px solid #e3e1e7;
+  color: #282534;
+}
+.management-list :is(input, select) {
+  display: block;
+  font-weight: 500;
+  border-radius: 8px;
+}
+.management-list input::placeholder {
+  color: #696575;
+}
+.management-list footer button {
+  width: 38px;
+  height: 38px;
+}
+.management-list footer button:disabled {
+  opacity: 0.4;
+}
+.management-list button:enabled {
+  cursor: pointer;
+}
+.list-tools {
+  padding: 18px 20px;
+}
+.list-tools > label {
+  width: min(24%, 210px);
+}
+.management-list table {
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+  font-size: 13px;
+}
+.management-list :is(th, td) {
+  padding: 15px 20px;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+  border-top: 1px solid #eeedf1;
+}
+.management-list th {
+  padding-block: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  background: #f8f8fa;
+  color: #625f70;
+}
+.management-list td {
+  line-height: 1.55;
+}
+.management-list tbody tr:hover {
+  background: #fcfafb;
+}
+.row-actions {
+  justify-content: flex-end;
+  gap: 4px;
+}
+.row-actions button,
+.management-list footer button {
+  border-radius: 8px;
+  padding: 0;
+  color: #5c576b;
+  box-shadow: none;
+}
+.row-actions button {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+}
+.row-actions button:hover {
+  background: #f4eef2;
+  color: #741e40;
+  translate: none;
+}
+.row-actions button.danger:hover {
+  background: #fff1f2;
+  color: #b91c1c;
+}
+.row-actions svg,
+.management-list footer button svg {
+  width: 17px;
+  height: 17px;
+}
+.row-actions button:hover svg,
+.management-actions button:hover svg {
+  translate: none;
+}
+@media (max-width: 767px) {
+  .management-actions {
+    position: relative;
+    gap: 8px;
+    width: 100%;
+  }
+  .management-actions > :is(button, details) {
+    flex: 1 0 auto;
+  }
+  .management-actions summary {
+    width: 100%;
+  }
+  .management-actions button,
+  .management-actions summary {
+    min-height: 42px;
+    padding-inline: 10px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .list-tools {
+    padding: 14px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .list-tools > div {
+    grid-column: 1 / -1;
+  }
+  .list-tools > span {
+    text-align: right;
+  }
+  .list-tools > label {
+    width: 100%;
+  }
+  .management-list input {
+    font-size: 16px;
+  }
+  .management-list table,
+  .management-list tbody {
+    display: block;
+  }
+  .management-list thead {
+    display: none;
+  }
+  .management-list tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    padding: 16px;
+    border-top: 1px solid #ebe9ee;
+  }
+  .management-list td {
+    padding: 0;
+    border: none;
+    font-size: 12px;
+    min-width: 0;
+  }
+  .management-list td:first-child {
+    width: 100%;
+    font-size: 14px;
+  }
+  .management-list td:last-child {
+    margin-left: auto;
+  }
+  .row-actions button {
+    width: 40px;
+    height: 40px;
+  }
+}
+.row-actions button > span {
+  display: none;
+}
+.catalog-types {
+  display: flex;
+  gap: clamp(14px, 2.4vw, 32px);
+  padding-inline: 20px;
+  border-bottom: 1px solid #ebe9ee;
+}
+.catalog-types button {
+  min-height: 52px;
+  padding: 0 2px;
+  font-weight: 600;
+  font-size: 13px;
+  color: #615d6b;
+  border-bottom: 2px solid transparent;
+}
+.catalog-types button:hover,
+.catalog-types button[aria-pressed="true"] {
+  color: #741e40;
+  border-color: currentColor;
+}
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  height: 40px;
+  border: 1px solid #dad9e0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.filter-toggle:hover,
+.filter-toggle[aria-expanded="true"] {
+  background: #f6edf0;
+  color: #741e40;
+}
+@media (max-width: 767px) {
+  .management-actions details {
+    position: static;
+  }
+  .management-options {
+    max-width: 100%;
+  }
+  .management-options button {
+    white-space: normal;
+    text-align: left;
+  }
+  .catalog-types {
+    padding-inline: 12px;
+    gap: 6px;
+    justify-content: space-between;
+  }
+  .catalog-types button {
+    font-size: 12px;
+    min-height: 46px;
+  }
+  .catalog-table td:nth-child(4) {
+    width: 100%;
+    order: 1;
+  }
+  .catalog-table td:nth-child(2) {
+    color: #615d6b;
+    font-weight: 600;
+  }
+  .users-table td:nth-child(2) {
+    width: 100%;
+    color: #605d69;
+  }
+  .management-list footer {
+    padding-inline: 12px;
+    gap: 6px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .management-list :is(th, td) {
+    padding-inline: 10px;
+  }
+  .management-list th:last-child {
+    width: 140px;
+  }
+  .catalog-table .collection-thumb {
+    display: none;
+  }
+}

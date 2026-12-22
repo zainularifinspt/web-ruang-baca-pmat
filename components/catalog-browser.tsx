@@ -20,7 +20,6 @@ import {
 import { BookCover } from "@/components/book-cover";
 import { CollectionDetailContent } from "@/components/collection-detail";
 import { EmptyState } from "@/components/empty-state";
-import { AvailabilityBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
@@ -48,27 +47,25 @@ type FilterOption = {
 
 const SEARCH_DEBOUNCE_MS = 350;
 
-export function CatalogBrowser({
-  books,
-  theses,
-  initialTab = "all",
-  initialQuery = "",
-  initialVerificationStatus = "all",
-  showAllTab = true,
-  itemActions,
-  toolbar,
-  enableRealtime = true,
-}: {
+type CatalogOptions = {
   books: Book[];
   theses: Thesis[];
   initialTab?: CatalogTab;
   initialQuery?: string;
   initialVerificationStatus?: VerificationFilter;
   showAllTab?: boolean;
-  itemActions?: (item: CollectionItem) => ReactNode;
-  toolbar?: ReactNode;
   enableRealtime?: boolean;
-}) {
+};
+
+export function useCatalogBrowser({
+  books,
+  theses,
+  initialTab = "all",
+  initialQuery = "",
+  initialVerificationStatus = "all",
+  showAllTab = true,
+  enableRealtime = true,
+}: CatalogOptions) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
@@ -269,6 +266,34 @@ export function CatalogBrowser({
   const startItem = filteredItems.length ? (safePage - 1) * pageSize + 1 : 0;
   const endItem = Math.min(safePage * pageSize, filteredItems.length);
   const paginatedItems = filteredItems.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  return {
+    query, setQuery, setDebouncedQuery, collectionType, setCollectionType, sort, setSort,
+    yearFilter, setYearFilter, subjectFilter, setSubjectFilter, locationAdvisorFilter,
+    setLocationAdvisorFilter, setBookAvailability, setPage, pageSize, setPageSize,
+    triggerLoading, filteredItems, subjectOptions, yearOptions, locationAdvisorOptions,
+    activeChips, resetCurrentFilters, hasQuery, isLoading, totalPages, safePage,
+    startItem, endItem, paginatedItems,
+  };
+}
+
+export function CatalogBrowser({
+  itemActions,
+  toolbar,
+  ...options
+}: CatalogOptions & {
+  itemActions?: (item: CollectionItem) => ReactNode;
+  toolbar?: ReactNode;
+}) {
+  const { books, theses, initialTab = "all", showAllTab = true } = options;
+  const {
+    query, setQuery, setDebouncedQuery, collectionType, setCollectionType, sort, setSort,
+    yearFilter, setYearFilter, subjectFilter, setSubjectFilter, locationAdvisorFilter,
+    setLocationAdvisorFilter, setBookAvailability, setPage, pageSize, setPageSize,
+    triggerLoading, filteredItems, subjectOptions, yearOptions, locationAdvisorOptions,
+    activeChips, resetCurrentFilters, hasQuery, isLoading, totalPages, safePage,
+    startItem, endItem, paginatedItems,
+  } = useCatalogBrowser(options);
 
   return (
     <div className="space-y-6">

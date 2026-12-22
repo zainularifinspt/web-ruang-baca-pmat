@@ -1,12 +1,10 @@
 "use client";
 
 import { FormEvent, useMemo, useState, useTransition } from "react";
-import { Download, FileSpreadsheet, KeyRound, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { Download, FileSpreadsheet, KeyRound, LockKeyhole, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { InitialAvatar } from "@/components/data-table";
-import { EmptyState } from "@/components/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { ListFooter, ListSearch, ListSelect, ManagementHeader } from "@/components/management-list";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,13 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { roleLabels } from "@/lib/mock-data";
 import type { Role, VisitorStatus } from "@/lib/types";
@@ -64,6 +56,10 @@ type ImportUserRow = {
 };
 
 export function UsersManagement({ users }: { users: ManagedUser[] }) {
+  const [query, setQuery] = useState("");
+  const [role, setRole] = useState<Role | "all">("all");
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState<10 | 25 | 50>(10);
   const sortedUsers = useMemo(
     () =>
       [...users].sort((first, second) => {
@@ -73,79 +69,148 @@ export function UsersManagement({ users }: { users: ManagedUser[] }) {
       }),
     [users],
   );
+  const search = query.trim().toLowerCase();
+  const filtered = sortedUsers.filter(
+    (user) =>
+      (role === "all" || user.role === role) &&
+      [user.fullName, user.email, user.nimNip].some((value) => value.toLowerCase().includes(search)),
+  );
+  const current = Math.min(page, Math.max(1, Math.ceil(filtered.length / size)));
 
   return (
-    <Table className="min-w-[780px]">
-      <TableHeader>
-        <TableRow>
-          <TableHead>Nama</TableHead>
-          <TableHead>Email</TableHead>
-          <TableHead>NIM/NIP</TableHead>
-              <TableHead>Peran</TableHead>
-              <TableHead className="w-[360px] text-right">Aksi</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {sortedUsers.length ? (
-          sortedUsers.map((user) => (
-            <TableRow key={user.id}>
-              <TableCell>
-                <div className="flex items-center gap-3">
-                  <InitialAvatar name={user.fullName || user.email} />
-                  <span className="font-semibold text-slate-950">{user.fullName || "Tanpa nama"}</span>
-                </div>
-              </TableCell>
-              <TableCell>{user.email}</TableCell>
-              <TableCell>{user.nimNip || "-"}</TableCell>
-              <TableCell>
-                <Badge variant="secondary">{roleLabels[user.role]}</Badge>
-              </TableCell>
-              <TableCell className="text-right">
-                {user.role === "admin" ? (
-                  <Button variant="outline" size="sm" disabled>
-                    Admin
-                  </Button>
-                ) : (
-                  <div className="flex justify-end gap-2">
-                    <UserDialog user={user} />
-                    <ResetPasswordDialog user={user} />
-                    <DeleteUserButton user={user} />
+    <section className="management-list" aria-label="Daftar pengguna">
+      <div className="list-tools">
+        <ListSearch
+          value={query}
+          placeholder="Cari nama, email, atau NIM/NIP"
+          onChange={(value) => {
+            setQuery(value);
+            setPage(1);
+          }}
+        />
+        <ListSelect<Role | "all">
+          label="Filter peran"
+          value={role}
+          onChange={(value) => {
+            setRole(value);
+            setPage(1);
+          }}
+        >
+          <option value="all">Semua peran</option>
+          {Object.entries(roleLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </ListSelect>
+        <span aria-live="polite" className="text-xs font-medium text-slate-600 sm:px-2">
+          {filtered.length.toLocaleString("id-ID")} pengguna
+        </span>
+      </div>
+      {filtered.length ? (
+        <table className="users-table" aria-label="Akun pengguna">
+          <thead>
+            <tr>
+              <th scope="col">Pengguna</th>
+              <th scope="col" className="w-[24%]">
+                NIM/NIP
+              </th>
+              <th scope="col" className="w-[19%]">
+                Peran
+              </th>
+              <th scope="col" className="w-40 text-right">
+                Aksi
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.slice((current - 1) * size, current * size).map((user) => (
+              <tr key={user.id}>
+                <td>
+                  <div className="flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f6ebef] text-xs font-bold text-[#762444]"
+                    >
+                      {(user.fullName || user.email)
+                        .trim()
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((part) => part[0]?.toUpperCase())
+                        .join("")}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold">{user.fullName || "Tanpa nama"}</p>
+                      <p className="mt-0.5 text-xs text-slate-600">{user.email}</p>
+                    </div>
                   </div>
-                )}
-              </TableCell>
-            </TableRow>
-          ))
-        ) : (
-          <TableRow>
-            <TableCell colSpan={5} className="py-8">
-              <EmptyState
-                title="Belum ada pengguna"
-                description="Pengguna akan tampil di sini setelah ditambahkan."
-                className="border-slate-200 bg-slate-50/70"
-              />
-            </TableCell>
-          </TableRow>
-        )}
-      </TableBody>
-    </Table>
+                </td>
+                <td className={user.nimNip ? "text-slate-600" : "hidden md:table-cell"}>
+                  <span className="md:hidden">NIM/NIP </span>
+                  {user.nimNip || "—"}
+                </td>
+                <td>
+                  <span className="inline-flex items-center gap-2 font-medium">
+                    <span
+                      className={`size-2 shrink-0 rounded-full ${roleDots[user.role]}`}
+                      aria-hidden="true"
+                    />
+                    {roleLabels[user.role]}
+                  </span>
+                </td>
+                <td>
+                  {user.role === "admin" ? (
+                    <span className="flex items-center justify-end gap-2 text-xs text-slate-500">
+                      <LockKeyhole className="size-3.5" />
+                      Dilindungi
+                    </span>
+                  ) : (
+                    <div className="row-actions">
+                      <UserDialog user={user} />
+                      <ResetPasswordDialog user={user} />
+                      <DeleteUserButton user={user} />
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="border-t p-8 text-center text-slate-600" role="status">
+          {users.length
+            ? "Tidak ada pengguna yang cocok. Coba kata kunci atau peran lain."
+            : "Belum ada pengguna."}
+        </p>
+      )}
+      <ListFooter
+        count={filtered.length}
+        page={current}
+        pageSize={size}
+        onPage={setPage}
+        onSize={(value) => {
+          setSize(value);
+          setPage(1);
+        }}
+      />
+    </section>
   );
 }
 
+const roleDots: Record<Role, string> = {
+  admin: "bg-[#84294c]",
+  dosen: "bg-[#3566a2]",
+  petugas: "bg-[#18736a]",
+  mahasiswa: "bg-[#8a8296]",
+};
+
 export function UsersPageActions({ users }: { users: ManagedUser[] }) {
   return (
-    <section className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70 sm:p-5">
-      <div className="mb-4">
-        <p className="text-sm font-semibold text-primary">Aksi pengguna</p>
-        <h2 className="mt-1 text-xl font-semibold text-slate-950 sm:text-2xl">
-          Kelola data akun dan identitas presensi
-        </h2>
-      </div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <AddUserButton />
-        <ImportUsersDialog />
-        <ExportUsersButton users={users} />
-      </div>
-    </section>
+    <ManagementHeader title="Pengguna" description="Kelola akun, peran, dan identitas presensi.">
+      <ImportUsersDialog />
+      <ExportUsersButton users={users} />
+      <AddUserButton />
+    </ManagementHeader>
   );
 }
 
@@ -182,7 +247,7 @@ function ExportUsersButton({ users }: { users: ManagedUser[] }) {
   return (
     <Button type="button" size="sm" variant="outline" className="rounded-xl bg-white" onClick={handleExport}>
       <Download />
-      Ekspor pengguna
+      Ekspor
     </Button>
   );
 }
@@ -272,7 +337,7 @@ function ImportUsersDialog() {
       <DialogTrigger asChild>
         <Button type="button" size="sm" variant="outline" className="rounded-xl bg-white">
           <Upload />
-          Import pengguna
+          Impor
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-3xl rounded-2xl">
@@ -405,9 +470,12 @@ function UserDialog({ user }: { user?: ManagedUser }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant={isEditing ? "outline" : "default"} className="rounded-xl">
+        <Button size="sm" variant={isEditing ? "ghost" : "default"}
+          className={isEditing ? undefined : "primary-action"}
+          title={isEditing ? "Ubah pengguna" : undefined}
+          aria-label={user ? `Ubah pengguna ${user.fullName || user.email}` : undefined}>
           {isEditing ? <Pencil /> : <Plus />}
-          {isEditing ? "Ubah peran" : "Tambah Pengguna"}
+          {!isEditing && "Tambah pengguna"}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-2xl rounded-2xl">
@@ -533,9 +601,8 @@ function ResetPasswordDialog({ user }: { user: ManagedUser }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="rounded-xl">
+        <Button size="sm" variant="ghost" title="Atur ulang kata sandi" aria-label={`Atur ulang kata sandi ${user.fullName || user.email}`}>
           <KeyRound />
-          Reset password pengguna
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-md rounded-2xl">
@@ -601,9 +668,8 @@ function DeleteUserButton({ user }: { user: ManagedUser }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="destructive" className="rounded-xl">
+        <Button size="sm" variant="ghost" className="danger" title="Hapus pengguna" aria-label={`Hapus ${user.fullName || user.email}`}>
           <Trash2 />
-          Hapus
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-md rounded-2xl">

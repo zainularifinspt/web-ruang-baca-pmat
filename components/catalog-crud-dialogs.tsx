@@ -165,9 +165,9 @@ export function DeleteCollectionDialog({ item }: { item: Book | Thesis }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="rounded-xl text-rose-700 hover:text-rose-800">
+        <Button variant="outline" size="sm" title="Hapus" aria-label={`Hapus ${item.title}`} className="danger rounded-xl text-rose-700 hover:text-rose-800">
           <Trash2 />
-          Hapus
+          <span>Hapus</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="rounded-2xl">
@@ -223,9 +223,9 @@ function EditBookDialog({ item }: { item: Book }) {
       onSubmit={async () => updateBook(item.id, await valuesWithUploadedCover(values, coverFile))}
       onSuccess={() => setCoverFile(null)}
       trigger={
-        <Button variant="outline" size="sm" className="rounded-xl">
+        <Button variant="outline" size="sm" className="rounded-xl" title="Edit" aria-label={`Edit ${item.title}`}>
           <Edit3 />
-          Edit
+          <span>Edit</span>
         </Button>
       }
     />
@@ -264,9 +264,9 @@ function EditThesisDialog({ item }: { item: Thesis }) {
       onSubmit={async () => updateThesis(item.id, await valuesWithUploadedPdf(values, pdfFile))}
       onSuccess={() => setPdfFile(null)}
       trigger={
-        <Button variant="outline" size="sm" className="rounded-xl">
+        <Button variant="outline" size="sm" className="rounded-xl" title="Edit" aria-label={`Edit ${item.title}`}>
           <Edit3 />
-          Edit
+          <span>Edit</span>
         </Button>
       }
     />

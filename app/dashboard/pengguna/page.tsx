@@ -1,7 +1,5 @@
 import { redirect } from "next/navigation";
-import { Sparkles } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { SectionCard } from "@/components/section-card";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { requireStaffRole } from "@/lib/auth-guards";
 import { getUserAppRole } from "@/lib/app-roles";
@@ -28,7 +26,6 @@ export default async function UsersPage() {
 
   return (
     <div className="space-y-6">
-      <UsersHeader />
       <UsersPageActions users={users} />
 
       {error ? (
@@ -38,33 +35,8 @@ export default async function UsersPage() {
         </Alert>
       ) : null}
 
-      <SectionCard
-        title="Daftar pengguna"
-        description="Role aplikasi dan tombol reset password pengguna tersedia untuk setiap akun non-admin."
-      >
-        <UsersManagement users={users} />
-      </SectionCard>
+      <UsersManagement users={users} />
     </div>
-  );
-}
-
-function UsersHeader() {
-  return (
-    <section className="relative overflow-hidden rounded-3xl border border-white/70 bg-gradient-to-br from-red-800 via-rose-700 to-yellow-800 p-5 text-white shadow-xl shadow-red-950/20 sm:p-6">
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.06)_1px,transparent_1px)] bg-[size:40px_40px] opacity-30" />
-      <div className="relative max-w-3xl">
-        <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-sm font-semibold text-red-50 shadow-sm ring-1 ring-white/25 backdrop-blur">
-          <Sparkles className="size-3.5" />
-          Admin Prodi
-        </div>
-        <h1 className="mt-4 text-3xl font-bold tracking-normal sm:text-4xl">
-          Manajemen Peran dan Pengguna
-        </h1>
-        <p className="mt-3 max-w-2xl leading-7 text-red-50">
-          Tambah akun, ubah role, hapus pengguna, dan reset password pengguna langsung dari dashboard admin.
-        </p>
-      </div>
-    </section>
   );
 }
 
