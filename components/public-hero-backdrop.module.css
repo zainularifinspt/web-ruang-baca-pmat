@@ -8,7 +8,18 @@
     radial-gradient(ellipse 42% 85% at 0 100%, #a24729, transparent),
     radial-gradient(ellipse 36% 94% at 100% 85%, #561d3c, transparent),
     linear-gradient(120deg, #4c101d, #7f1126 48%, #400d1c);
-  border-bottom: 3px solid #cfaa71;
+  /* Fade the artwork into the page without fading the text or cards. */
+  --fade: clamp(8.5rem, 15vw, 11rem);
+  mask-image: linear-gradient(
+    to top,
+    transparent,
+    rgb(0 0 0 / 5%) calc(var(--fade) * 0.15),
+    rgb(0 0 0 / 20%) calc(var(--fade) * 0.3),
+    rgb(0 0 0 / 50%) calc(var(--fade) * 0.5),
+    rgb(0 0 0 / 80%) calc(var(--fade) * 0.7),
+    rgb(0 0 0 / 95%) calc(var(--fade) * 0.85),
+    black var(--fade)
+  );
 }
 
 /* Faint graph paper at the margins, clear behind the copy. */
