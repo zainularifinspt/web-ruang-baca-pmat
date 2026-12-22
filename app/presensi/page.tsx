@@ -14,8 +14,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
+import { PublicHeroBackdrop } from "@/components/public-hero-backdrop";
 import { PublicNav } from "@/components/public-nav";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -161,18 +161,12 @@ export default function AttendancePage() {
   }
 
   return (
-    <div className="min-h-screen apple-mesh-body text-slate-950">
+    <div className="min-h-screen public-page text-slate-950">
       <PublicNav />
 
       {/* Full-width Edge-to-Edge Hero Banner */}
       <section className="relative w-full overflow-hidden pt-12 pb-28 sm:pt-16 sm:pb-36 lg:pb-44 text-center text-white">
-        {/* Background layer that fades smoothly to full transparency at the bottom */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden hero-fade-to-transparent apple-mesh-hero bg-[#0c0103]">
-          {/* Ambient glow blooms */}
-          <div className="absolute -right-20 -top-20 size-96 rounded-full bg-rose-500/25 blur-3xl" />
-          <div className="absolute -left-20 -bottom-20 size-96 rounded-full bg-amber-500/20 blur-3xl" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-[650px] rounded-full bg-red-600/20 blur-3xl" />
-        </div>
+        <PublicHeroBackdrop page="presensi" />
 
         <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <div className="space-y-3.5 max-w-3xl mx-auto flex flex-col items-center">

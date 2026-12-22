@@ -9,6 +9,7 @@ import {
   Mail,
   MapPin,
 } from "lucide-react";
+import { PublicHeroBackdrop } from "@/components/public-hero-backdrop";
 import { PublicNav } from "@/components/public-nav";
 import { ScopusSearchBrowser } from "@/components/scopus-search-browser";
 import { FadeIn, FadeInStagger } from "@/components/ui/framer";
@@ -24,19 +25,12 @@ export default async function ScopusPage() {
   const { items: searchItems } = await fetchPublicSearchItems();
 
   return (
-    <div className="min-h-screen apple-mesh-body text-slate-900 antialiased">
+    <div className="min-h-screen public-page text-slate-900 antialiased">
       <PublicNav initialSearchItems={searchItems} />
 
       <main className="relative overflow-hidden">
-        {/* Hero Section with Apple/Gemini mesh atmosphere and extended fade to transparent */}
         <section className="relative overflow-hidden pt-12 pb-28 sm:pt-16 sm:pb-36 lg:pb-44 text-center text-white">
-          {/* Background layer that fades smoothly to full transparency at the bottom */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden hero-fade-to-transparent apple-mesh-hero bg-[#0c0103]">
-            {/* Ambient light glow */}
-            <div className="absolute -left-20 -top-20 size-96 rounded-full bg-rose-500/25 blur-3xl" />
-            <div className="absolute -right-20 bottom-0 size-96 rounded-full bg-amber-500/20 blur-3xl" />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-[650px] rounded-full bg-red-600/20 blur-3xl" />
-          </div>
+          <PublicHeroBackdrop page="scopus" />
 
           <FadeInStagger className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6">
             {/* Top Badges */}
@@ -65,7 +59,7 @@ export default async function ScopusPage() {
 
             {/* Headline with Landing-Page Gradient */}
             <FadeIn>
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
+              <h1 className="text-3xl sm:text-[clamp(2.25rem,4.2vw,3.75rem)] font-black tracking-tight leading-tight">
                 <span className="hero-title-gradient">
                   Pencarian Publikasi Ilmiah Scopus®
                 </span>

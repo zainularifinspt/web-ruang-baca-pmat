@@ -66,32 +66,32 @@ export function MathGeometricBackdrop() {
 
       {/* 3. Floating 3D Glass Math Badges (Elegantly Scattered with Translucent Depth) */}
       {/* Integral Badge (Top Left Near Header) */}
-      <div className="pointer-events-auto hidden md:block absolute top-28 left-[22%] animate-[float-slow_7s_ease-in-out_infinite] opacity-55 sm:opacity-75 hover:opacity-100 transition-all duration-300">
+      <div className="pointer-events-auto hidden lg:block absolute top-28 left-[22%] animate-[float-slow_7s_ease-in-out_infinite] opacity-55 sm:opacity-75 hover:opacity-100 transition-all duration-300">
         <MathGlassBadge symbol="∫" label="f(x)dx" glow="#f43f5e" />
       </div>
 
       {/* Sigma Badge (Top Right Near Header) */}
-      <div className="pointer-events-auto hidden md:block absolute top-24 right-[22%] animate-[float-reverse_8.5s_ease-in-out_infinite] opacity-55 sm:opacity-75 hover:opacity-100 transition-all duration-300">
+      <div className="pointer-events-auto hidden lg:block absolute top-24 right-[22%] animate-[float-reverse_8.5s_ease-in-out_infinite] opacity-55 sm:opacity-75 hover:opacity-100 transition-all duration-300">
         <MathGlassBadge symbol="∑" label="i=1..n" glow="#fb7185" />
       </div>
 
       {/* Pi Badge (Lower Left Flank) */}
-      <div className="pointer-events-auto absolute bottom-28 left-4 sm:left-14 lg:left-28 animate-[float-slow_9.5s_ease-in-out_infinite] opacity-55 sm:opacity-75 hover:opacity-100 transition-all duration-300">
+      <div className="pointer-events-auto absolute bottom-24 sm:bottom-28 left-4 sm:left-14 lg:left-28 animate-[float-slow_9.5s_ease-in-out_infinite] opacity-55 sm:opacity-75 hover:opacity-100 transition-all duration-300">
         <MathGlassBadge symbol="π" label="3.14159..." glow="#e11d48" />
       </div>
 
       {/* Infinity Badge (Lower Right Flank) */}
-      <div className="pointer-events-auto absolute bottom-28 right-4 sm:right-14 lg:right-28 animate-[float-reverse_9s_ease-in-out_infinite] opacity-55 sm:opacity-75 hover:opacity-100 transition-all duration-300">
+      <div className="pointer-events-auto absolute bottom-24 sm:bottom-28 right-4 sm:right-14 lg:right-28 animate-[float-reverse_9s_ease-in-out_infinite] opacity-55 sm:opacity-75 hover:opacity-100 transition-all duration-300">
         <MathGlassBadge symbol="∞" label="limit" glow="#f43f5e" />
       </div>
 
       {/* Golden Ratio Phi Badge (Center Ambient Left) */}
-      <div className="pointer-events-auto hidden lg:block absolute top-[65%] left-[8%] animate-[float-slow_8s_ease-in-out_infinite] opacity-50 sm:opacity-70 hover:opacity-100 transition-all duration-300">
+      <div className="pointer-events-auto hidden xl:block absolute top-[65%] left-[8%] animate-[float-slow_8s_ease-in-out_infinite] opacity-50 sm:opacity-70 hover:opacity-100 transition-all duration-300">
         <MathGlassBadge symbol="Φ" label="1.618" glow="#fb7185" />
       </div>
 
       {/* Nabla / Delta Vector Operator Badge (Center Ambient Right) */}
-      <div className="pointer-events-auto hidden lg:block absolute top-[62%] right-[8%] animate-[float-reverse_10s_ease-in-out_infinite] opacity-50 sm:opacity-70 hover:opacity-100 transition-all duration-300">
+      <div className="pointer-events-auto hidden xl:block absolute top-[62%] right-[8%] animate-[float-reverse_10s_ease-in-out_infinite] opacity-50 sm:opacity-70 hover:opacity-100 transition-all duration-300">
         <MathGlassBadge symbol="∇" label="vector" glow="#f43f5e" />
       </div>
     </div>

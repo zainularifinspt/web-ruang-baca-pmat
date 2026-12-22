@@ -1,0 +1,87 @@
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 90% at 50% 15%, #bb102d, transparent),
+    radial-gradient(ellipse 40% 95% at 0 80%, var(--west), transparent),
+    radial-gradient(ellipse 36% 95% at 100% 35%, var(--east), transparent),
+    linear-gradient(153deg, #480821, #8f0829 48%, #620421 78%, #360723);
+  mask-image: linear-gradient(black calc(100% - 108px), #000d calc(100% - 70px), transparent);
+}
+
+.home {
+  --west: #fa482d;
+  --east: #8a39d1;
+  mask-image: linear-gradient(black calc(100% - 140px), #000d calc(100% - 90px), transparent);
+}
+
+.katalog {
+  --west: #ff832a;
+  --east: #d51977;
+}
+
+.scopus {
+  --west: #ba1391;
+  --east: #4640cb;
+}
+
+.presensi {
+  --west: #fc3c5e;
+  --east: #f95921;
+}
+
+.waves {
+  position: absolute;
+  inset: 0;
+  background: url('/hero-waves.svg') center / 100% 100% no-repeat;
+}
+
+.figure {
+  position: absolute;
+  width: min(14%, 210px);
+  right: clamp(1%, 25vw - 300px, 9%);
+  top: 36%;
+  transform: translateY(-50%);
+  color: #fff4de;
+  opacity: 0.68;
+}
+
+.scopus .waves {
+  filter: hue-rotate(-38deg);
+}
+
+.presensi .waves {
+  transform: scaleX(-1);
+}
+
+@media (max-width: 1280px) {
+  .waves {
+    background-size: 111% 100%;
+  }
+
+  .figure {
+    top: 62%;
+    right: 1%;
+    width: 11%;
+  }
+}
+
+@media (max-width: 900px) {
+  .figure {
+    display: none;
+  }
+
+  .backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent, #56021d66 30% 70%, transparent 89%);
+  }
+
+  .waves {
+    background-size: 120% 100%;
+    mask-image: linear-gradient(90deg, black, transparent 26% 74%, black);
+  }
+}

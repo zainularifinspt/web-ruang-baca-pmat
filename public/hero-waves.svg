@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 540" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="sun" x2=".8" y2=".7">
+      <stop stop-color="#ff3366"/>
+      <stop offset=".43" stop-color="#ff542e"/>
+      <stop offset=".65" stop-color="#ffbc54"/>
+      <stop offset="1" stop-color="#ff3c50" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rose" x1="1" x2=".25" y2=".8">
+      <stop stop-color="#ffa157"/>
+      <stop offset=".36" stop-color="#ff327e"/>
+      <stop offset=".75" stop-color="#e538bc" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#642cff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="light">
+      <stop stop-color="#ffec9e"/>
+      <stop offset=".32" stop-color="#ffb776" stop-opacity="0"/>
+      <stop offset=".68" stop-color="#ffc8fb" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ffe4fb"/>
+    </linearGradient>
+    <path id="arc" d="M-50 78C210 152 14 486 640 463S1380 488 1650 180"/>
+    <path id="fan" d="M-30 300C120 340 35 569 535 528"/>
+    <path id="star" d="M0 -8Q1 -1 7 0Q1 1 0 8Q-1 1 -7 0Q-1 -1 0 -8" fill="#fff4cd"/>
+  </defs>
+  <!-- Folded bands follow the outer edges, leaving the text column clear. -->
+  <path fill="url(#sun)" opacity=".56" d="M-10 -28C385 66 11 512 702 525H-10Z"/>
+  <path fill="url(#sun)" d="M-10 126C219 234 33 494 663 480L-10 595Z"/>
+  <path fill="url(#rose)" opacity=".62" d="M-10 215C219 299 7 457 525 560H-10Z"/>
+  <path fill="url(#rose)" d="M1020 -20C1610 57 1280 364 1610 406V-20Z"/>
+  <path fill="url(#rose)" opacity=".64" d="M1610 -10C1400 134 1632 477 920 514V550H1610Z"/>
+  <path fill="url(#sun)" opacity=".75" d="M1610 251C1439 530 1154 351 1024 558H1610Z"/>
+  <g stroke="url(#light)">
+    <path d="M-10 -28C385 66 11 512 702 525M1020 -20C1610 57 1280 364 1610 406"/>
+    <g opacity=".52" stroke-width=".8">
+      <use href="#arc"/>
+      <use href="#arc" transform="rotate(2 800 460)"/>
+      <use href="#arc" transform="rotate(4 800 460)"/>
+      <use href="#arc" transform="rotate(6 800 460)"/>
+      <use href="#arc" transform="rotate(8 800 460)"/>
+      <use href="#arc" transform="rotate(10 800 460)"/>
+      <use href="#arc" transform="rotate(12 800 460)"/>
+    </g>
+    <path stroke-dasharray="3 6" d="M-30 419Q120 7 723 30M935 470Q1400 455 1610 28"/>
+    <path opacity=".58" d="M-30 445Q156 4 723 54M935 493Q1440 445 1610 80"/>
+  </g>
+  <g stroke="#fff4c4" stroke-width=".75" opacity=".56">
+    <use href="#fan"/>
+    <use href="#fan" y="9"/>
+    <use href="#fan" y="18"/>
+    <use href="#fan" y="27"/>
+    <use href="#fan" y="36"/>
+    <use href="#fan" y="45"/>
+    <use href="#fan" y="54"/>
+  </g>
+  <g fill="#fff1b8">
+    <circle cx="102" cy="229" r="4"/>
+    <circle cx="262" cy="124" r="2"/>
+    <circle cx="1500" cy="251" r="3"/>
+    <circle cx="1268" cy="413" r="4"/>
+  </g>
+  <use href="#star" x="72" y="110"/>
+  <use href="#star" x="319" y="333"/>
+  <use href="#star" x="1216" y="72"/>
+  <use href="#star" x="1528" y="361"/>
+</svg>

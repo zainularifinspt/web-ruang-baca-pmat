@@ -18,6 +18,7 @@ import { JournalShowcase } from "@/components/journal-showcase";
 import { LandingBodyBackdrop } from "@/components/landing-body-backdrop";
 import { LandingSearchForm } from "@/components/landing-search-form";
 import { MathGeometricBackdrop } from "@/components/math-geometric-backdrop";
+import { PublicHeroBackdrop } from "@/components/public-hero-backdrop";
 import { PublicNav } from "@/components/public-nav";
 import { VisitorFeedbackSection } from "@/components/visitor-feedback-section";
 import { WebsiteVisitorStat } from "@/components/website-visitor-stat";
@@ -38,12 +39,12 @@ export const revalidate = 300;
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen apple-mesh-body text-slate-900 antialiased">
+    <div className="min-h-screen public-page text-slate-900 antialiased">
       <PublicNav />
       <main className="relative overflow-hidden">
-        {/* Pitch-Style Glowing Red Hero with extended fade to transparent */}
         <section className="relative overflow-hidden text-white pb-36 pt-10 sm:pb-44 sm:pt-16 lg:pb-52 lg:pt-20">
-          <PitchHeroBackdrop />
+          <PublicHeroBackdrop page="home" />
+          <MathGeometricBackdrop />
 
           <div className="relative z-10 mx-auto max-w-5xl px-4 text-center sm:px-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-rose-400/40 bg-rose-950/70 px-4 py-1.5 text-xs font-bold text-rose-100 shadow-md backdrop-blur-md mb-6 sm:mb-8">
@@ -51,7 +52,7 @@ export default function HomePage() {
               <span>Jurusan Pendidikan Matematika FKIP ULM</span>
             </div>
 
-            <h1 className="mx-auto max-w-5xl text-4xl font-black tracking-[-0.04em] sm:text-6xl md:text-7xl lg:text-[5.5rem] leading-[1.18] sm:leading-[1.14] lg:leading-[1.18] drop-shadow-[0_6px_28px_rgba(0,0,0,0.75)]">
+            <h1 className="mx-auto max-w-5xl text-4xl font-black tracking-[-0.04em] sm:text-[clamp(3rem,6.1vw,5.5rem)] leading-[1.18] sm:leading-[1.14] lg:leading-[1.18] drop-shadow-[0_6px_28px_rgba(0,0,0,0.75)]">
               <span className="hero-title-gradient block sm:inline-block">
                 Ruang Baca
                 <br />
@@ -304,24 +305,6 @@ function StatTile({
         <span className="block text-xs font-semibold text-slate-700">{label}</span>
         <span className="mt-0.5 block text-xs text-slate-600">{description}</span>
       </span>
-    </div>
-  );
-}
-
-function PitchHeroBackdrop() {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden select-none" aria-hidden="true">
-      {/* Background red layer that fades smoothly to full transparency at the bottom */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden hero-fade-to-transparent pitch-red-hero bg-[#0b0103]">
-        {/* Central Radiant Aurora Glow (Pitch Style) */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[800px] w-[1200px] rounded-full bg-gradient-to-b from-rose-500/40 via-red-600/30 to-transparent blur-3xl transform-gpu" />
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 h-[600px] w-[1000px] rounded-full bg-rose-600/25 blur-3xl transform-gpu" />
-        <div className="absolute -top-20 -right-20 h-96 w-96 rounded-full bg-rose-500/25 blur-3xl transform-gpu" />
-        <div className="absolute -bottom-20 -left-20 h-96 w-96 rounded-full bg-red-600/30 blur-3xl transform-gpu" />
-      </div>
-
-      {/* 3D Mathematical Geometric Shapes & Floating Glyphs */}
-      <MathGeometricBackdrop />
     </div>
   );
 }

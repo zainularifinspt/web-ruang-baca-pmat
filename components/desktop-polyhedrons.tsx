@@ -33,7 +33,7 @@ export function DesktopPolyhedronsBackdrop() {
       </div>
 
       {/* Mid-Left: True 3D Rotating Octahedron (Dual-Pyramid Diamond) */}
-      <div className="pointer-events-auto hidden sm:block absolute top-52 left-6 lg:left-20 opacity-60 sm:opacity-80 hover:opacity-100 transition-all duration-300">
+      <div className="pointer-events-auto hidden xl:block absolute top-52 left-6 2xl:left-20 opacity-60 sm:opacity-80 hover:opacity-100 transition-all duration-300">
         <RotatingPolyhedron3D
           type="octahedron"
           size={135}
@@ -44,7 +44,7 @@ export function DesktopPolyhedronsBackdrop() {
       </div>
 
       {/* Mid-Right: True 3D Rotating Torus Knot (Parametric Topology) */}
-      <div className="pointer-events-auto hidden sm:block absolute top-48 right-6 lg:right-20 opacity-60 sm:opacity-80 hover:opacity-100 transition-all duration-300">
+      <div className="pointer-events-auto hidden xl:block absolute top-48 right-6 2xl:right-20 opacity-60 sm:opacity-80 hover:opacity-100 transition-all duration-300">
         <RotatingPolyhedron3D
           type="torusKnot"
           size={140}

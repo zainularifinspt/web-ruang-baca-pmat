@@ -145,17 +145,6 @@ html {
   box-shadow: 0 10px 30px -10px rgba(185, 28, 28, 0.25);
 }
 
-/* Pitch-Style Glowing Red Hero Atmosphere */
-.pitch-red-hero {
-  background-color: #0b0103;
-  background-image: 
-    radial-gradient(ellipse at 50% 32%, rgba(244, 63, 94, 0.42) 0%, transparent 68%),
-    radial-gradient(circle at 50% 42%, rgba(225, 29, 72, 0.35) 0%, transparent 62%),
-    radial-gradient(circle at 85% 15%, rgba(251, 113, 133, 0.22) 0%, transparent 45%),
-    radial-gradient(circle at 15% 70%, rgba(190, 18, 60, 0.30) 0%, transparent 50%),
-    linear-gradient(180deg, #090102 0%, #160206 20%, #2b040c 45%, #440612 70%, #580818 100%);
-}
-
 /* Ultra-Smooth Scrim Gradient Transition to Light Body */
 .hero-scrim-fade {
   background: linear-gradient(
@@ -187,32 +176,11 @@ html {
   );
 }
 
-/* User-requested: background merah dipanjangkan ke bawah dan semakin ke bawah semakin transparan */
-.hero-fade-to-transparent {
-  mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 1) 68%,
-    rgba(0, 0, 0, 0.94) 80%,
-    rgba(0, 0, 0, 0.68) 90%,
-    rgba(0, 0, 0, 0.28) 96%,
-    rgba(0, 0, 0, 0) 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 1) 68%,
-    rgba(0, 0, 0, 0.94) 80%,
-    rgba(0, 0, 0, 0.68) 90%,
-    rgba(0, 0, 0, 0.28) 96%,
-    rgba(0, 0, 0, 0) 100%
-  );
-}
-
-/* User-requested elegant keynote title gradient */
+/* Keep public headings legible against the crimson background. */
 /* impeccable-disable gradient-text */
 .hero-title-gradient {
-  background: linear-gradient(125deg, #ffffff 0%, #ffe4e6 26%, #fca5a5 50%, #fb7185 74%, #fde68a 100%);
+  text-wrap: balance;
+  background: linear-gradient(125deg, #ffffff 0%, #fff6f1 36%, #ffdecc 72%, #ffde8c 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -221,21 +189,20 @@ html {
 }
 
 /* Apple & Gemini Aesthetic System */
-.apple-mesh-hero {
-  background-color: #0c0103;
-  background-image: 
-    radial-gradient(ellipse at 50% -10%, rgba(244, 63, 94, 0.42) 0%, transparent 70%),
-    radial-gradient(circle at 90% 20%, rgba(251, 113, 133, 0.25) 0%, transparent 55%),
-    radial-gradient(circle at 10% 80%, rgba(190, 18, 60, 0.35) 0%, transparent 60%),
-    linear-gradient(180deg, #0f0204 0%, #240409 30%, #3e060f 65%, #580816 100%);
-}
-
 .apple-mesh-hero-subtle {
   background-color: #0c0103;
   background-image: 
     radial-gradient(ellipse at 50% 0%, rgba(244, 63, 94, 0.35) 0%, transparent 70%),
     radial-gradient(circle at 85% 25%, rgba(251, 113, 133, 0.2) 0%, transparent 55%),
     linear-gradient(135deg, #150205 0%, #30040c 45%, #4e0714 80%, #630a1a 100%);
+}
+
+.public-page {
+  background:
+    radial-gradient(circle, #bc374219 1px, transparent 1.2px) 0 0 / 24px 24px,
+    radial-gradient(ellipse 55% 760px at left 460px, #ffe3d2, transparent),
+    radial-gradient(ellipse 55% 800px at right 560px, #f1e3ff, transparent),
+    #fffbfa;
 }
 
 .apple-mesh-body {
